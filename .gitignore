@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Data symlink (points to COLD storage)
+data
+
+# Temporary files
+*.tmp
+*.log
+.DS_Store
+
+# Environment
+.venv/
+venv/
+ENV/

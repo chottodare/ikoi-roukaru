@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+"""
+PathResolver - Multi-location video storage manager
+Handles multiple download locations with automatic disk-space-based routing
+"""
+
+import json
+import logging
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional, List, Dict, Generator
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class LocationConfig:
+    """Configuration for a download location"""
+    id: str
+    path: str
+    name: str
+    priority: int
+    min_free_gb: float = 10.0
+    enabled: bool = True
+    mount_device: Optional[str] = None
+    mount_point: Optional[str] = None
+    auto_mount: bool = False
+
+    def __post_init__(self):
+        # Convert string path to Path object for internal use
+        self._path_obj = Path(self.path)
+
+    @property
+    def path_obj(self) -> Path:
+        return self._path_obj
+
+
+class PathResolver:
+    """
+    Manages multiple video storage locations with automatic disk-space-based routing.
+
+    Responsibilities:
+    - Track all configured download locations
+    - Select appropriate location for new downloads based on disk space
+    - Resolve video file paths across all locations
+    - Provide unified file discovery across locations
+    - Handle mount/unmount for removable storage
+    """
+
+    MIN_FREE_GB = 10  # Minimum free space required before using fallback
+
+    def __init__(self, sync_info_file: Path, default_videos_dir: Path):
+        self.sync_info_file = sync_info_file
+        self.default_videos_dir = default_videos_dir
+        self.locations: List[LocationConfig] = []
+        self.video_index: Dict[str, str] = {}  # {video_title: location_id}
+        self.load_config()
+
+    def load_config(self):
+        """Load configuration from sync_info.json with backward compatibility"""
+        sync_info = self._load_sync_info()
+
+        # Backward compatibility: if no download_locations, create default
+        if 'download_locations' not in sync_info:
+            logger.info("Migrating to multi-location configuration")
+            sync_info['download_locations'] = self._create_default_config()
+            sync_info['download_policy'] = {
+                'mode': 'disk_space_aware',
+                'min_free_gb': self.MIN_FREE_GB,
+                'prefer_primary': True
+            }
+            self._save_sync_info(sync_info)
+
+        # Load locations
+        self.locations = [
+            LocationConfig(**loc)
+            for loc in sync_info.get('download_locations', [])
+            if loc.get('enabled', True)
+        ]
+
+        # Load video location index
+        self.video_index = sync_info.get('video_locations', {})
+
+        # Mount removable media if needed
+        self._ensure_mounts()
+
+        logger.info(f"PathResolver initialized with {len(self.locations)} location(s)")
+
+    def _create_default_config(self) -> List[Dict]:
+        """Create default single-location config for migration"""
+        primary_path = str(self.default_videos_dir.resolve())
+
+        # Build initial video index
+        video_locations = {}
+        if self.default_videos_dir.exists():
+            for video_file in self.default_videos_dir.glob('*.mp4'):
+                video_locations[video_file.stem] = 'primary'
+
+        # Save video locations to sync_info
+        sync_info = self._load_sync_info()
+        sync_info['video_locations'] = video_locations
+        self._save_sync_info(sync_info)
+
+        logger.info(f"Migration complete: {len(video_locations)} videos indexed")
+
+        return [{
+            'id': 'primary',
+            'path': primary_path,
+            'name': 'Primary Disk',
+            'priority': 1,
+            'min_free_gb': self.MIN_FREE_GB,
+            'enabled': True
+        }]
+
+    def get_all_locations(self) -> List[Path]:
+        """Return list of all active location paths"""
+        return [loc.path_obj for loc in self.locations if loc.enabled]
+
+    def get_primary_location(self) -> Optional[Path]:
+        """Return the primary (highest priority) location"""
+        if self.locations:
+            return self.locations[0].path_obj
+        return None
+
+    def select_download_location(self) -> Optional[Path]:
+        """
+        Select the best location for a new download based on disk space.
+
+        Selection Logic:
+        1. Check primary location - use if >= MIN_FREE_GB free
+        2. Check secondary locations - use first with >= MIN_FREE_GB free
+        3. Return None if no location has sufficient space
+        """
+        for loc in sorted(self.locations, key=lambda l: l.priority):
+            if not loc.enabled:
+                continue
+
+            loc_path = loc.path_obj
+
+            # Ensure location is accessible
+            if not loc_path.exists():
+                if not self._mount_location(loc):
+                    logger.warning(f"Location '{loc.name}' not accessible")
+                    continue
+
+            # Check disk space
+            try:
+                disk_usage = shutil.disk_usage(loc_path)
+                free_gb = disk_usage.free / (1024**3)
+
+                if free_gb >= self.MIN_FREE_GB:
+                    logger.info(f"Selected location '{loc.name}' with {free_gb:.1f}GB free")
+                    return loc_path
+            except Exception as e:
+                logger.warning(f"Cannot check disk space for {loc.path}: {e}")
+                continue
+
+        logger.error("No location with sufficient disk space (>=10GB)")
+        return None
+
+    def find_video_file(self, video_title: str) -> Optional[Path]:
+        """
+        Find a video file across all locations.
+
+        Strategy:
+        1. Check video_index for known location
+        2. If indexed, verify file exists at that location
+        3. If not indexed or file missing, scan all locations
+        4. Update index if found in different location
+        """
+        # Sanitize video_title to prevent path traversal
+        if '..' in video_title or '/' in video_title or '\\' in video_title:
+            logger.error(f"Invalid video title: {video_title}")
+            return None
+
+        # Check index first
+        if video_title in self.video_index:
+            loc_id = self.video_index[video_title]
+            loc_path = self._get_location_by_id(loc_id)
+            if loc_path:
+                file_path = loc_path / f"{video_title}.mp4"
+                if file_path.exists():
+                    return file_path
+                else:
+                    # File moved - clear stale index entry
+                    del self.video_index[video_title]
+                    self._save_video_index()
+
+        # Not indexed or missing - scan all locations
+        for loc in self.locations:
+            if not loc.enabled:
+                continue
+            loc_path = loc.path_obj
+            video_file = loc_path / f"{video_title}.mp4"
+            if video_file.exists():
+                # Update index
+                self.video_index[video_title] = loc.id
+                self._save_video_index()
+                return video_file
+
+        return None
+
+    def find_subtitle_file(self, video_title: str, lang='en') -> Optional[Path]:
+        """Find subtitle file across all locations"""
+        if '..' in video_title or '/' in video_title or '\\' in video_title:
+            return None
+
+        # Check index first
+        if video_title in self.video_index:
+            loc_id = self.video_index[video_title]
+            loc_path = self._get_location_by_id(loc_id)
+            if loc_path:
+                sub_path = loc_path / f"{video_title}.{lang}.vtt"
+                if sub_path.exists():
+                    return sub_path
+
+        # Scan all locations
+        for loc in self.locations:
+            if not loc.enabled:
+                continue
+            loc_path = loc.path_obj
+            sub_file = loc_path / f"{video_title}.{lang}.vtt"
+            if sub_file.exists():
+                return sub_file
+
+        return None
+
+    def find_thumbnail_file(self, video_title: str) -> Optional[Path]:
+        """Find thumbnail file across all locations"""
+        if '..' in video_title or '/' in video_title or '\\' in video_title:
+            return None
+
+        # Check index first
+        if video_title in self.video_index:
+            loc_id = self.video_index[video_title]
+            loc_path = self._get_location_by_id(loc_id)
+            if loc_path:
+                thumb_path = loc_path / f"{video_title}.jpg"
+                if thumb_path.exists():
+                    return thumb_path
+
+        # Scan all locations
+        for loc in self.locations:
+            if not loc.enabled:
+                continue
+            loc_path = loc.path_obj
+            thumb_file = loc_path / f"{video_title}.jpg"
+            if thumb_file.exists():
+                return thumb_file
+
+        return None
+
+    def glob_videos(self, pattern='*.mp4') -> Generator[Path, None, None]:
+        """
+        Glob video files across all locations.
+        Generator yields paths as they're discovered.
+        """
+        for loc in self.locations:
+            if not loc.enabled:
+                continue
+            loc_path = loc.path_obj
+            if not loc_path.exists():
+                continue
+            for video_file in loc_path.glob(pattern):
+                yield video_file
+
+    def record_video_location(self, video_title: str, location_path: Path):
+        """Record where a video was downloaded"""
+        loc_id = self._get_location_id_by_path(location_path)
+        if loc_id:
+            self.video_index[video_title] = loc_id
+            self._save_video_index()
+
+    def get_disk_usage_all(self) -> Dict[str, Dict]:
+        """Return disk usage for all locations"""
+        usage = {}
+        for loc in self.locations:
+            if not loc.enabled:
+                continue
+            try:
+                loc_path = loc.path_obj
+                disk = shutil.disk_usage(loc_path)
+                usage[loc.id] = {
+                    'name': loc.name,
+                    'path': str(loc_path),
+                    'used_gb': round(disk.used / (1024**3), 2),
+                    'free_gb': round(disk.free / (1024**3), 2),
+                    'total_gb': round(disk.total / (1024**3), 2),
+                    'percent': round(disk.used / disk.total * 100, 1),
+                    'enabled': True
+                }
+            except Exception as e:
+                usage[loc.id] = {
+                    'name': loc.name,
+                    'error': str(e),
+                    'enabled': False
+                }
+        return usage
+
+    def rebuild_video_index(self) -> int:
+        """Rebuild the video location index by scanning all locations"""
+        sync_info = self._load_sync_info()
+        video_locations = {}
+
+        for loc in self.locations:
+            if not loc.enabled:
+                continue
+            loc_path = loc.path_obj
+            if not loc_path.exists():
+                continue
+
+            # Scan for mp4 files
+            for video_file in loc_path.glob('*.mp4'):
+                video_title = video_file.stem
+                video_locations[video_title] = loc.id
+
+        sync_info['video_locations'] = video_locations
+        self._save_sync_info(sync_info)
+        self.video_index = video_locations
+
+        logger.info(f"Rebuilt video index with {len(video_locations)} entries")
+        return len(video_locations)
+
+    def _mount_location(self, location: LocationConfig) -> bool:
+        """Mount a location if it's removable media"""
+        if not location.mount_device:
+            return True  # Not a removable device
+
+        try:
+            mount_point = Path(location.mount_point)
+
+            # Check if already mounted
+            result = subprocess.run(
+                ['mountpoint', '-q', str(mount_point)],
+                capture_output=True
+            )
+            if result.returncode == 0:
+                return True  # Already mounted
+
+            # Create mount point if needed
+            mount_point.mkdir(parents=True, exist_ok=True)
+
+            # Mount the device
+            result = subprocess.run(
+                ['mount', location.mount_device, location.mount_point],
+                capture_output=True,
+                timeout=10
+            )
+
+            if result.returncode == 0:
+                logger.info(f"Mounted {location.mount_device} at {location.mount_point}")
+                return True
+            else:
+                logger.error(f"Failed to mount {location.mount_device}: {result.stderr.decode()}")
+                return False
+        except Exception as e:
+            logger.error(f"Mount error for {location.mount_device}: {e}")
+            return False
+
+    def _ensure_mounts(self):
+        """Ensure all removable locations are mounted"""
+        for loc in self.locations:
+            if loc.enabled and loc.mount_device and loc.auto_mount:
+                self._mount_location(loc)
+
+    def _get_location_by_id(self, loc_id: str) -> Optional[Path]:
+        """Get Path object for location by ID"""
+        for loc in self.locations:
+            if loc.id == loc_id:
+                return loc.path_obj
+        return None
+
+    def _get_location_id_by_path(self, path: Path) -> Optional[str]:
+        """Get location ID from path"""
+        path_str = str(path.resolve())
+        for loc in self.locations:
+            if Path(loc.path).resolve() == path:
+                return loc.id
+        return None
+
+    def _load_sync_info(self) -> dict:
+        """Load sync_info.json"""
+        if self.sync_info_file.exists():
+            try:
+                return json.loads(self.sync_info_file.read_text())
+            except json.JSONDecodeError as e:
+                logger.error(f"Corrupted sync_info.json: {e}")
+                # Backup corrupted file
+                backup = self.sync_info_file.with_suffix('.json.corrupted')
+                self.sync_info_file.replace(backup)
+                logger.info(f"Backed up corrupted file to {backup}")
+                return {}
+            except Exception as e:
+                logger.error(f"Error loading sync_info.json: {e}")
+                return {}
+        return {}
+
+    def _save_sync_info(self, data: dict):
+        """Save to sync_info.json"""
+        temp = self.sync_info_file.with_suffix('.tmp')
+        temp.write_text(json.dumps(data, indent=2))
+        temp.replace(self.sync_info_file)
+
+    def _save_video_index(self):
+        """Save video location index to sync_info.json"""
+        sync_info = self._load_sync_info()
+        sync_info['video_locations'] = self.video_index
+        self._save_sync_info(sync_info)

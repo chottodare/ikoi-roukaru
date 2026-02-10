@@ -1,0 +1,4257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ikoi Rōkaru | イコイ. ローカル</title>
+    <style>
+/* ============================================
+   IKOI RŌKARU (イコイ. ローカル) - CSS REDESIGN
+   Modern dark theme, semantic classes, accessible
+   ============================================ */
+
+/* --- CSS Custom Properties --- */
+:root {
+  /* Colors - Dark Theme */
+  --color-bg: #0d1117;
+  --color-bg-elevated: #161b22;
+  --color-bg-card: #21262d;
+  --color-bg-hover: #30363d;
+  --color-border: #30363d;
+  --color-border-muted: #21262d;
+
+  /* Accents */
+  --color-primary: #3f6795;
+  --color-primary-hover: #58a6ff;
+  --color-success: #238636;
+  --color-warning: #d29922;
+  --color-danger: #f85149;
+  --color-favorite: #ffc107;
+
+  /* Text */
+  --color-text: #c9d1d9;
+  --color-text-muted: #8b949e;
+  --color-text-link: #58a6ff;
+
+  /* Spacing Scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Typography */
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+
+  /* Z-index layers */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 500;
+  --z-modal: 600;
+  --z-toast: 700;
+}
+
+/* --- Reset & Base --- */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu,
+               "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary-hover);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --- App Shell Layout --- */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* --- Header --- */
+.header {
+  background: var(--color-bg-elevated);
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+.header h1 {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.sync-status {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+}
+
+.sync-status.active {
+  color: var(--color-primary-hover);
+}
+
+/* --- Buttons --- */
+.btn {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.btn:hover {
+  background: var(--color-bg-hover);
+  border-color: var(--color-text-muted);
+}
+
+.btn:active {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: white;
+}
+
+.btn--primary:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.btn-secondary {
+  background: transparent;
+  border-color: var(--color-border);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-sync {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.btn-sync.syncing::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-text-muted);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* --- Health Indicator --- */
+.health-indicator {
+  position: relative;
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 4px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.health-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+
+.health-dot.loading {
+  background: var(--color-warning);
+  animation: pulse 1s infinite;
+}
+
+.health-dot.error {
+  background: var(--color-danger);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* --- Health Panel --- */
+.health-panel {
+  position: fixed;
+  top: 60px;
+  right: 20px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: var(--space-4);
+  min-width: 250px;
+  display: none;
+  z-index: var(--z-modal);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+
+.health-panel.visible {
+  display: block;
+}
+
+.health-panel h3 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+  color: var(--color-primary-hover);
+}
+
+.health-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  font-size: var(--font-size-sm);
+}
+
+.health-label {
+  color: var(--color-text-muted);
+}
+
+.health-value {
+  font-weight: 500;
+}
+
+/* --- Settings Modal --- */
+.settings-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  max-width: min(500px, 90vw);
+  max-height: 80vh;
+  width: 100%;
+  display: none;
+  z-index: var(--z-modal);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+
+.settings-modal.visible {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-modal-content {
+  padding: var(--space-4);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.settings-modal h3 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  margin-bottom: var(--space-4);
+  color: var(--color-primary-hover);
+}
+
+.settings-section {
+  margin-bottom: var(--space-6);
+}
+
+.settings-section h3 {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) 0;
+}
+
+.settings-desc {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+.settings-footer {
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.settings-close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.settings-close:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+/* --- Summary Modal --- */
+.summary-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: var(--z-modal);
+}
+
+.summary-modal.visible {
+  display: flex;
+}
+
+.summary-modal-content {
+  background: var(--color-bg-elevated);
+  border-radius: 12px;
+  padding: var(--space-6);
+  max-width: 600px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.summary-modal h2 {
+  margin-bottom: var(--space-4);
+  color: var(--color-primary-hover);
+}
+
+.summary-close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  background: var(--color-bg-card);
+  border: none;
+  color: var(--color-text);
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.summary-options {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.summary-option {
+  flex: 1;
+}
+
+.summary-option label {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-1);
+}
+
+.summary-option select {
+  width: 100%;
+}
+
+.summary-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.summary-text {
+  line-height: 1.6;
+}
+
+.summary-loading {
+  text-align: center;
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.summary-error {
+  color: var(--color-danger);
+  padding: var(--space-2);
+  background: rgba(248, 81, 73, 0.1);
+  border-radius: 6px;
+  margin-bottom: var(--space-3);
+}
+
+/* --- Filters --- */
+.filters {
+  background: var(--color-bg-elevated);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.search-box {
+  flex: 1;
+  min-width: 200px;
+}
+
+.search-box input {
+  width: 100%;
+}
+
+.filter-tabs {
+  display: flex;
+  background: var(--color-bg-card);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.filter-tab {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  padding: var(--space-1) var(--space-3);
+  border-radius: 4px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.filter-tab:hover {
+  color: var(--color-text);
+}
+
+.filter-tab.active {
+  background: var(--color-primary);
+  color: white;
+}
+
+.category-select {
+  min-width: 150px;
+}
+
+.input, .select {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 6px;
+  font-size: var(--font-size-sm);
+  width: 100%;
+}
+
+.input:focus, .select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(63, 103, 149, 0.2);
+}
+
+/* --- Recent Banner --- */
+.recent-banner {
+  background: var(--color-bg-elevated);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.recent-banner-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.recent-banner-header h2 {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-primary-hover);
+}
+
+.recent-banner-scroll {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  padding-bottom: var(--space-2);
+}
+
+.recent-banner-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.recent-banner-scroll::-webkit-scrollbar-track {
+  background: var(--color-bg-card);
+  border-radius: 3px;
+}
+
+.recent-banner-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+
+.recent-item {
+  flex: 0 0 200px;
+  scroll-snap-align: start;
+  cursor: pointer;
+  transition: box-shadow var(--transition-fast);
+}
+
+.recent-item:hover {
+  box-shadow: 0 0 0 1px var(--color-primary), 0 0 15px rgba(88, 166, 255, 0.3);
+}
+
+.recent-thumbnail {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--color-bg-card);
+}
+
+.recent-title {
+  font-size: var(--font-size-xs);
+  margin-top: var(--space-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.recent-meta {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+/* --- Stats --- */
+.stats {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+}
+
+/* --- Video Grid --- */
+.video-grid {
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-4);
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.video-grid.video-list--grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.video-grid.video-list--list {
+  grid-template-columns: 1fr;
+}
+
+.video-grid.video-list--list .video-card {
+  display: grid;
+  grid-template-columns: 200px 1fr auto;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.video-grid.video-list--list .video-card__thumbnail {
+  width: 200px;
+  aspect-ratio: 16/9;
+}
+
+.video-grid.video-list--list .video-card__actions {
+  flex-direction: column;
+  position: static;
+  opacity: 1;
+}
+
+.video-grid.video-list--compact {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+/* --- Card Size Variants --- */
+[data-card-size="small"] .video-grid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+[data-card-size="small"] .video-grid.video-list--list .video-card {
+  grid-template-columns: 150px 1fr auto;
+}
+
+[data-card-size="small"] .video-grid.video-list--list .video-card__thumbnail {
+  width: 150px;
+}
+
+[data-card-size="medium"] .video-grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+[data-card-size="medium"] .video-grid.video-list--list .video-card {
+  grid-template-columns: 200px 1fr auto;
+}
+
+[data-card-size="large"] .video-grid {
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+}
+
+[data-card-size="large"] .video-grid.video-list--list .video-card {
+  grid-template-columns: 280px 1fr auto;
+}
+
+[data-card-size="large"] .video-grid.video-list--list .video-card__thumbnail {
+  width: 280px;
+}
+
+/* --- Video Card --- */
+.video-card {
+  background: var(--color-bg-card);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow var(--transition-normal), border-color var(--transition-normal);
+  position: relative;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.video-card:hover {
+  box-shadow: 0 0 0 1px var(--color-primary), 0 0 20px rgba(88, 166, 255, 0.3);
+  border-color: var(--color-border);
+}
+
+.video-card.watched {
+  opacity: 0.6;
+}
+
+.video-card.watched::after {
+  content: 'WATCHED';
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  background: var(--color-primary);
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.video-card.favorite .video-title {
+  color: var(--color-favorite);
+}
+
+.video-card.skipped {
+  display: none;
+}
+
+.thumbnail {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  display: block;
+}
+
+.thumbnail-placeholder {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.thumbnail-emoji {
+  width: 100%;
+  aspect-ratio: 16/9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dim) 100%);
+  opacity: 0.5;
+}
+
+.category-emoji {
+  font-size: 3rem;
+  filter: grayscale(50%);
+}
+
+.thumbnail-hidden {
+  display: none;
+}
+
+.video-info {
+  padding: var(--space-3);
+}
+
+.video-title {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: var(--space-2);
+}
+
+.video-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.video-category {
+  background: var(--color-bg-hover);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+}
+
+.progress-bar {
+  height: 3px;
+  background: var(--color-bg-hover);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: var(--space-2);
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 0.3s ease;
+}
+
+/* --- Video Card Actions --- */
+.video-card__actions {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  gap: var(--space-1);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.video-card:hover .video-card__actions {
+  opacity: 1;
+}
+
+.skip-btn, .favorite-btn, .summary-btn {
+  position: static;
+  background: rgba(0, 0, 0, 0.8);
+  border: none;
+  color: white;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 4px;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.favorite-btn {
+  background: rgba(255, 193, 7, 0.9);
+  color: black;
+}
+
+.favorite-btn.active {
+  background: var(--color-favorite);
+  opacity: 1;
+}
+
+.summary-btn {
+  background: var(--color-primary);
+}
+
+.delete-btn {
+  background: rgba(248, 81, 73, 0.9);
+  color: white;
+}
+
+.delete-btn:hover {
+  background: var(--color-danger);
+}
+
+/* --- Player Section --- */
+.player-section {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: var(--z-modal);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.player-section.active {
+  display: flex;
+}
+
+.video-container {
+  width: 100%;
+  max-width: 1200px;
+}
+
+#player {
+  width: 100%;
+  border-radius: 8px;
+}
+
+.player-controls {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.player-controls button {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+}
+
+.player-controls button:hover {
+  background: var(--color-bg-hover);
+}
+
+.now-playing {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+/* --- Channel Browser --- */
+.channel-browser {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 80vh;
+  display: none;
+  z-index: var(--z-modal);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  flex-direction: column;
+}
+
+.channel-browser.visible {
+  display: flex;
+}
+
+.channel-browser-header {
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.channel-browser-header h2 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-primary-hover);
+}
+
+.channel-browser-close {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.channel-browser-close:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+.channel-browser-content {
+  padding: var(--space-4);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.channel-browser-footer {
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.channel-video-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.channel-video-item {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.channel-video-item:hover {
+  background: var(--color-bg-hover);
+}
+
+.channel-video-checkbox {
+  align-self: start;
+  margin-top: var(--space-3);
+}
+
+.channel-video-thumb {
+  width: 120px;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--color-bg-card);
+}
+
+.channel-video-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.channel-video-title {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-1);
+}
+
+.channel-video-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.channel-empty, .channel-loading, .channel-error {
+  text-align: center;
+  padding: var(--space-8);
+  color: var(--color-text-muted);
+}
+
+/* --- Logs Panel --- */
+.logs-panel {
+  position: fixed;
+  top: 60px;
+  right: 20px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 0;
+  min-width: 400px;
+  max-width: 500px;
+  max-height: 70vh;
+  display: none;
+  z-index: var(--z-modal);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  flex-direction: column;
+}
+
+.logs-panel.visible {
+  display: flex;
+}
+
+.logs-header {
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logs-header h3 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-primary-hover);
+}
+
+.logs-refresh {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.logs-refresh:hover {
+  color: var(--color-text);
+}
+
+.logs-content {
+  padding: var(--space-4);
+  overflow-y: auto;
+  flex: 1;
+  max-height: 400px;
+}
+
+.log-entry {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-muted);
+  font-size: var(--font-size-xs);
+}
+
+.log-time {
+  color: var(--color-text-muted);
+}
+
+.log-message {
+  margin-top: var(--space-1);
+}
+
+.log-details {
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  background: var(--color-bg-card);
+  border-radius: 4px;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.log-entry.info .log-message { color: var(--color-text); }
+.log-entry.success .log-message { color: var(--color-success); }
+.log-entry.warning .log-message { color: var(--color-warning); }
+.log-entry.error .log-message { color: var(--color-danger); }
+
+.logs-footer {
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.logs-footer button {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+}
+
+.logs-footer button:hover {
+  color: var(--color-text);
+}
+
+/* --- Subtitle Panel --- */
+.subtitle-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  width: 90%;
+  max-width: 500px;
+  z-index: 2000;
+  display: none;
+}
+
+.subtitle-panel.visible {
+  display: block;
+}
+
+.subtitle-panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.subtitle-panel__header h3 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.subtitle-panel__close {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+}
+
+.subtitle-panel__close:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+.subtitle-panel__tabs {
+  display: flex;
+  gap: 2px;
+  padding: var(--space-3) var(--space-5) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.subtitle-tab {
+  background: none;
+  border: none;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.subtitle-tab:hover {
+  color: var(--color-text);
+  background: var(--color-bg-hover);
+}
+
+.subtitle-tab.active {
+  color: var(--color-primary-hover);
+  border-bottom-color: var(--color-primary-hover);
+}
+
+.subtitle-panel__content {
+  padding: var(--space-5);
+  min-height: 100px;
+}
+
+.subtitle-panel__footer {
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.subtitle-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-bg-card);
+  border-radius: var(--radius-sm);
+}
+
+.subtitle-status--available {
+  color: var(--color-success);
+}
+
+.subtitle-status--missing {
+  color: var(--color-warning);
+}
+
+.subtitle-status--disabled {
+  color: var(--color-text-muted);
+}
+
+/* --- Loading --- */
+.loading {
+  text-align: center;
+  padding: var(--space-8);
+  color: var(--color-text-muted);
+}
+
+/* --- Responsive --- */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-tabs {
+    overflow-x: auto;
+  }
+
+  .video-grid.video-list--grid {
+    grid-template-columns: 1fr;
+  }
+
+  .video-grid.video-list--list .video-card {
+    grid-template-columns: 1fr;
+  }
+
+  .video-grid.video-list--list .video-card__thumbnail {
+    width: 100%;
+  }
+
+  .health-panel, .logs-panel {
+    left: 10px;
+    right: 10px;
+    min-width: auto;
+  }
+
+  .settings-modal, .channel-browser {
+    max-width: 95vw;
+  }
+}
+
+@media (max-width: 480px) {
+  .player-controls {
+    flex-direction: column;
+  }
+
+  .player-controls button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Toast notifications */
+.toast-notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    padding: 12px 20px;
+    border-radius: 6px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    z-index: 10000;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.3s, transform 0.3s;
+    max-width: 350px;
+}
+
+.toast-notification.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast-success {
+    border-color: #4ade80;
+    color: #4ade80;
+}
+
+.toast-error {
+    border-color: #f87171;
+    color: #f87171;
+}
+
+/* Loading spinner */
+.loading-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 8px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Download subtitles button */
+.download-subs-btn {
+    border-color: var(--color-warning, #f59e0b);
+    color: var(--color-warning, #f59e0b);
+}
+
+.download-subs-btn:hover {
+    background: var(--color-warning, #f59e0b);
+    color: var(--color-bg-elevated, #1a1a2e);
+}
+
+/* Playlists Management */
+.playlists-list {
+    max-height: 300px;
+    overflow-y: auto;
+    margin-bottom: var(--space-3, 12px);
+}
+
+.playlist-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3, 12px);
+    background: var(--color-bg-card, #1a1a2e);
+    border: 1px solid var(--color-border, #333);
+    border-radius: 6px;
+    margin-bottom: var(--space-2, 8px);
+}
+
+.playlist-item:hover {
+    background: var(--color-bg-hover, #252540);
+}
+
+.playlist-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.playlist-name {
+    font-weight: 500;
+    margin-bottom: var(--space-1, 4px);
+}
+
+.playlist-meta {
+    font-size: var(--font-size-xs, 11px);
+    color: var(--color-text-muted, #888);
+}
+
+.playlist-sync-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1, 4px);
+    margin-left: var(--space-2, 8px);
+}
+
+/* Health status styles for playlists */
+.playlist-sync-status--deleted {
+    color: #f85149;
+}
+.playlist-sync-status--deleted::before {
+    content: "⚠️ ";
+}
+.playlist-sync-status--deleted::after {
+    content: " Deleted";
+}
+
+.playlist-sync-status--private {
+    color: #d29922;
+}
+.playlist-sync-status--private::before {
+    content: "🔒 ";
+}
+.playlist-sync-status--private::after {
+    content: " Private";
+}
+
+.playlist-sync-status--unavailable {
+    color: #e3b341;
+}
+.playlist-sync-status--unavailable::before {
+    content: "⏳ ";
+}
+.playlist-sync-status--unavailable::after {
+    content: " Unavailable";
+}
+
+.playlist-sync-status--auth_required {
+    color: #d29922;
+}
+.playlist-sync-status--auth_required::before {
+    content: "🔑 ";
+}
+.playlist-sync-status--auth_required::after {
+    content: " Auth Required";
+}
+
+.playlist-sync-status--ok {
+    color: #238636;
+}
+.playlist-sync-status--ok::before {
+    content: "✓ ";
+}
+.playlist-sync-status--ok::after {
+    content: " OK";
+}
+
+.playlist-actions {
+    display: flex;
+    gap: var(--space-2, 8px);
+}
+
+.playlist-actions .btn {
+    padding: var(--space-1, 4px) var(--space-2, 8px);
+    font-size: var(--font-size-xs, 11px);
+}
+
+/* Playlist Modal */
+.playlist-modal-content {
+    max-width: 500px;
+}
+
+.form-group {
+    margin-bottom: var(--space-4, 16px);
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: var(--space-1, 4px);
+    font-size: var(--font-size-sm, 13px);
+    font-weight: 500;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: var(--space-2, 8px);
+    background: var(--color-bg-card, #1a1a2e);
+    border: 1px solid var(--color-border, #333);
+    border-radius: 6px;
+    color: var(--color-text, #e0e0e0);
+    box-sizing: border-box;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3, 12px);
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2, 8px);
+    margin-top: var(--space-4, 16px);
+}
+
+.playlists-loading {
+    text-align: center;
+    padding: var(--space-4, 16px);
+    color: var(--color-text-muted, #888);
+}
+
+/* Log playlist info */
+.log-playlist {
+    font-size: var(--font-size-xs, 11px);
+    color: var(--color-primary-hover, #6366f1);
+    margin-bottom: var(--space-1, 4px);
+}
+
+/* Cookies status and info */
+.status-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge.ok {
+    background: #4ade80;
+    color: #064e3b;
+}
+
+.status-badge.missing {
+    background: #f87171;
+    color: #7f1d1d;
+}
+
+.status-badge.checking {
+    background: #fbbf24;
+    color: #78350f;
+}
+
+.setting-info {
+    background: var(--color-bg-card, #1a1a2e);
+    padding: 12px;
+    border-radius: 6px;
+    margin: 8px 0;
+    font-size: 13px;
+}
+
+.setting-info ol {
+    margin: 8px 0;
+    padding-left: 20px;
+}
+
+.setting-info code {
+    background: rgba(255,255,255,0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.setting-warning {
+    background: rgba(251, 146, 60, 0.2);
+    border: 1px solid rgba(251, 146, 60, 0.5);
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin: 8px 0;
+    font-size: 13px;
+}
+
+.setting-desc {
+    font-size: 13px;
+    color: var(--color-text-muted, #888);
+    margin-bottom: 12px;
+}
+
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>イコイ. ローカル</h1>
+        <div class="header-right">
+            <div class="sync-status" id="syncStatus">
+                <span>Last sync: <span id="lastSync">Never</span></span>
+            </div>
+            <div class="health-indicator" id="healthIndicator" onclick="toggleHealthPanel()">
+                <div class="health-dot" id="healthDot"></div>
+                <span id="healthText">Server</span>
+            </div>
+            <button class="btn btn-sync" id="syncBtn" onclick="syncPlaylist()">
+                Sync Playlist
+            </button>
+            <button class="btn btn-logs" id="logsBtn" onclick="toggleLogsPanel()">
+                Logs
+            </button>
+            <button class="btn" onclick="toggleChannelBrowser()">
+                Browse Channel
+            </button>
+            <button class="btn" onclick="toggleSettingsModal()">
+                ⚙️ Settings
+            </button>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="settings-modal" id="settingsModal">
+        <div class="settings-modal-content">
+            <button class="settings-close" onclick="toggleSettingsModal()">&times;</button>
+            <h2>Settings</h2>
+
+            <!-- Sync & Auth Section -->
+            <div class="settings-section">
+                <h3>Sync with Server</h3>
+                <p class="settings-desc">
+                    Logged in as: <strong id="syncUsername">Not logged in</strong><br>
+                    Last synced: <span id="lastSyncTime">Never</span>
+                </p>
+                <div class="settings-actions">
+                    <button class="btn" onclick="syncWithServer()" id="syncBtn" disabled>
+                        &#x21bb; Sync Now
+                    </button>
+                    <button class="btn btn-secondary" onclick="logoutUser()" id="logoutBtn" style="display: none;">
+                        Logout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Login Section -->
+            <div class="settings-section" id="loginSection">
+                <h3>Sign In</h3>
+                <p class="settings-desc">Sign in to sync your settings across devices.</p>
+                <div class="login-form">
+                    <input type="text" id="loginUsername" placeholder="Username" style="width: 100%; margin-bottom: 10px; padding: 8px;">
+                    <input type="password" id="loginPassword" placeholder="Password" style="width: 100%; margin-bottom: 10px; padding: 8px;" onkeypress="if(event.key==='Enter') loginUser()">
+                    <button class="btn" onclick="loginUser()" style="width: 100%;">Sign In</button>
+                    <p style="margin-top: 10px; font-size: 0.85rem;">
+                        No account? <a href="#" onclick="showRegisterForm(); return false;">Register</a>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Register Section (hidden by default) -->
+            <div class="settings-section" id="registerSection" style="display: none;">
+                <h3>Register</h3>
+                <p class="settings-desc">Create a new account to sync your settings.</p>
+                <div class="login-form">
+                    <input type="text" id="registerUsername" placeholder="Username (min 3 chars)" style="width: 100%; margin-bottom: 10px; padding: 8px;">
+                    <input type="password" id="registerPassword" placeholder="Password (min 6 chars)" style="width: 100%; margin-bottom: 10px; padding: 8px;">
+                    <input type="password" id="registerConfirm" placeholder="Confirm password" style="width: 100%; margin-bottom: 10px; padding: 8px;" onkeypress="if(event.key==='Enter') registerUser()">
+                    <button class="btn" onclick="registerUser()" style="width: 100%;">Create Account</button>
+                    <p style="margin-top: 10px; font-size: 0.85rem;">
+                        Already have an account? <a href="#" onclick="showLoginForm(); return false;">Sign In</a>
+                    </p>
+                </div>
+            </div>
+
+            <!-- View Settings -->
+            <div class="settings-section">
+                <h3>View</h3>
+                <div class="setting-row">
+                    <label>Card Size</label>
+                    <select id="settingCardSize" onchange="saveViewSetting('cardSize', this.value); applyCardSize();">
+                        <option value="small">Small</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="large">Large</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <label>View Mode</label>
+                    <select id="settingViewMode" onchange="saveViewSetting('viewMode', this.value); applyViewMode();">
+                        <option value="grid" selected>Grid</option>
+                        <option value="list">List</option>
+                        <option value="compact">Compact</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <label>
+                        <input type="checkbox" id="settingShowWatched" checked onchange="saveViewSetting('showWatched', this.checked);">
+                        Show watched videos
+                    </label>
+                </div>
+                <div class="setting-row">
+                    <label>Miniaturki</label>
+                    <select id="settingThumbnailMode" onchange="saveViewSetting('thumbnailMode', this.value); applyThumbnailMode();">
+                        <option value="full">Pełne</option>
+                        <option value="emoji">Emoji kategorii</option>
+                        <option value="off">Wyłączone</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Channel Browser Settings -->
+            <div class="settings-section">
+                <h3>Channel Browser</h3>
+                <div class="setting-row">
+                    <label>Default Download Location</label>
+                    <select id="settingDefaultLocation" onchange="userProfile.set('channelBrowser.defaultLocation', this.value);">
+                        <option value="auto">Auto (best disk space)</option>
+                        <option value="primary">Primary Disk</option>
+                        <option value="youtube_offline">YouTube Offline</option>
+                        <option value="secondary_storage">Secondary Storage</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <label>Videos to fetch</label>
+                    <select id="settingFetchLimit" onchange="userProfile.set('channelBrowser.defaultLimit', parseInt(this.value));">
+                        <option value="20">20</option>
+                        <option value="50" selected>50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Summary Settings -->
+            <div class="settings-section">
+                <h3>AI Summaries</h3>
+                <div class="setting-row">
+                    <label>Default Language</label>
+                    <select id="settingSummaryLang" onchange="userProfile.set('summaries.defaultLanguage', this.value);">
+                        <option value="en" selected>English</option>
+                        <option value="pl">Polski</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <label>Default Detail</label>
+                    <select id="settingSummaryDetail" onchange="userProfile.set('summaries.defaultDetail', this.value);">
+                        <option value="brief" selected>Brief</option>
+                        <option value="detailed">Detailed</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- YouTube Authentication -->
+            <div class="settings-section">
+                <h3>YouTube Authentication</h3>
+                <p class="settings-desc">
+                    Some videos require login to download (age-restricted, private, region-locked).
+                    Configure cookies to download these videos.
+                </p>
+
+                <div class="setting-row">
+                    <label>Cookies Status</label>
+                    <span id="cookiesStatus" class="status-badge">Checking...</span>
+                </div>
+
+                <div class="setting-info">
+                    <strong>How to configure cookies:</strong>
+                    <ol style="margin: 8px 0; padding-left: 20px;">
+                        <li>Install browser extension: <em>"Get cookies.txt LOCALLY"</em> or <em>"YouTube cookies.txt"</em></li>
+                        <li>Visit YouTube while logged in</li>
+                        <li>Click extension & export cookies to: <code>/home/matt/videos/cookies-yt.txt</code></li>
+                        <li>File must be in <strong>Netscape format</strong> (NOT JSON)</li>
+                    </ol>
+                </div>
+
+                <div class="setting-warning">
+                    <strong>Note:</strong> Without cookies, age-restricted and private videos will fail with 403 errors.
+                    Public videos will download normally.
+                </div>
+            </div>
+
+            <!-- Sync Playlists Section -->
+            <div class="settings-section">
+                <h3>Sync Playlists</h3>
+                <p class="settings-desc">Manage multiple YouTube playlists for automatic sync.</p>
+
+                <div class="playlists-list" id="playlistsList">
+                    <div class="playlists-loading">Loading playlists...</div>
+                </div>
+
+                <div class="settings-actions">
+                    <button class="btn" onclick="showAddPlaylistForm()">+ Add Playlist</button>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="settings-footer">
+                <button class="btn btn-secondary" onclick="resetSettings()">Reset to Defaults</button>
+                <button class="btn" onclick="toggleSettingsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Playlist Edit Modal -->
+    <div class="settings-modal" id="playlistModal">
+        <div class="settings-modal-content playlist-modal-content">
+            <button class="settings-close" onclick="closePlaylistModal()">&times;</button>
+            <h2 id="playlistModalTitle">Add Playlist</h2>
+
+            <form id="playlistForm" onsubmit="savePlaylist(event)">
+                <input type="hidden" id="playlistEditId" value="">
+
+                <div class="form-group">
+                    <label for="playlistName">Name</label>
+                    <input type="text" id="playlistName" required placeholder="My Awesome Playlist">
+                </div>
+
+                <div class="form-group">
+                    <label for="playlistUrl">YouTube URL</label>
+                    <input type="url" id="playlistUrl" required placeholder="https://www.youtube.com/playlist?list=...">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="playlistLocation">Download Location</label>
+                        <select id="playlistLocation">
+                            <option value="auto">Auto (best disk space)</option>
+                            <option value="primary">Primary Disk</option>
+                            <option value="youtube_offline">YouTube Offline</option>
+                            <option value="secondary_storage">Secondary Storage</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="playlistLimit">Fetch Limit</label>
+                        <select id="playlistLimit">
+                            <option value="20">20 videos</option>
+                            <option value="50" selected>50 videos</option>
+                            <option value="100">100 videos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="playlistSummaryLang">Summary Language</label>
+                        <select id="playlistSummaryLang">
+                            <option value="">Use default</option>
+                            <option value="en">English</option>
+                            <option value="pl">Polski</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="playlistSummaryDetail">Summary Detail</label>
+                        <select id="playlistSummaryDetail">
+                            <option value="">Use default</option>
+                            <option value="brief">Brief</option>
+                            <option value="detailed">Detailed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closePlaylistModal()">Cancel</button>
+                    <button type="submit" class="btn btn--primary">Save Playlist</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Channel Browser Panel -->
+    <div class="channel-browser" id="channelBrowser">
+        <div class="channel-browser-header">
+            <h2>Browse YouTube Channel</h2>
+            <button class="btn" onclick="toggleChannelBrowser()">Close</button>
+        </div>
+        <div class="channel-browser-header">
+            <div class="channel-url-input">
+                <input type="text" id="channelUrl" placeholder="YouTube channel or playlist URL...">
+                <button class="btn" onclick="fetchChannelVideos()">Fetch Videos</button>
+            </div>
+        </div>
+        <div class="channel-browser-content" id="channelBrowserContent">
+            <div class="channel-empty">
+                Enter a YouTube channel or playlist URL above to browse videos.
+            </div>
+        </div>
+        <div class="channel-browser-footer">
+            <span class="channel-selected-count" id="channelSelectedCount">0 selected</span>
+            <div class="channel-browser-actions">
+                <select class="location-select" id="downloadLocation">
+                    <option value="auto">Auto (best disk space)</option>
+                    <option value="primary">Primary Disk (/home/matt/videos)</option>
+                    <option value="youtube_offline">YouTube Offline (/mnt/sda1)</option>
+                    <option value="secondary_storage">Secondary Storage (/mnt/sdf1)</option>
+                </select>
+                <button class="btn" onclick="downloadSelectedVideos()">Download Selected</button>
+                <button class="btn" onclick="summarizeSelectedVideos()">Summarize Selected</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logs Panel -->
+    <div class="logs-panel" id="logsPanel">
+        <div class="logs-header">
+            <h3>Sync Logs</h3>
+            <button class="logs-close" onclick="toggleLogsPanel()">&times;</button>
+        </div>
+        <div class="logs-content" id="logsContent">
+            <div class="log-empty">Loading logs...</div>
+        </div>
+        <div class="logs-footer">
+            <span id="logsCount">0 entries</span>
+            <button class="logs-refresh-btn" onclick="refreshLogs()">Refresh</button>
+        </div>
+    </div>
+
+    <!-- Health Panel -->
+    <div class="health-panel" id="healthPanel">
+        <h3>Server Health</h3>
+        <div class="health-row">
+            <span class="health-label">Status</span>
+            <span class="health-value" id="healthStatus">-</span>
+        </div>
+        <div class="health-row">
+            <span class="health-label">Uptime</span>
+            <span class="health-value" id="healthUptime">-</span>
+        </div>
+        <div class="health-row">
+            <span class="health-label">Active IPs</span>
+            <span class="health-value" id="healthActiveIPs">-</span>
+        </div>
+        <div class="health-row">
+            <span class="health-label">Requests</span>
+            <span class="health-value" id="healthRequests">-</span>
+        </div>
+        <div class="health-row">
+            <span class="health-label">Videos</span>
+            <span class="health-value" id="healthVideos">-</span>
+        </div>
+        <div class="health-row">
+            <span class="health-label">Disk Usage</span>
+            <span class="health-value" id="healthDisk">-</span>
+        </div>
+        <div class="health-row">
+            <span class="health-label">Version</span>
+            <span class="health-value" id="healthVersion">-</span>
+        </div>
+    </div>
+
+    <!-- Subtitle Panel -->
+    <div class="subtitle-panel" id="subtitlePanel">
+        <div class="subtitle-panel__header">
+            <h3>Subtitles</h3>
+            <button class="subtitle-panel__close" onclick="closeSubtitlePanel()">&times;</button>
+        </div>
+        <div class="subtitle-panel__tabs">
+            <button class="subtitle-tab active" data-lang="pl">Polski</button>
+            <button class="subtitle-tab" data-lang="en">English</button>
+            <button class="subtitle-tab" data-lang="auto">Auto</button>
+            <button class="subtitle-tab" data-lang="off">Off</button>
+        </div>
+        <div class="subtitle-panel__content">
+            <div id="subtitleStatus">Select subtitle language</div>
+        </div>
+        <div class="subtitle-panel__footer">
+            <button class="btn" onclick="downloadCurrentSubtitles()">Download Missing</button>
+        </div>
+    </div>
+
+    <div class="player-section" id="playerSection">
+        <div class="video-container">
+            <video id="player" controls>
+                <source src="" type="video/mp4">
+                <track id="subtitles" kind="subtitles" srclang="en" label="English">
+            </video>
+            <div class="player-controls">
+                <button onclick="skip(-10)">-10s</button>
+                <button onclick="skip(10)">+10s</button>
+                <button onclick="toggleFullscreen()">Fullscreen</button>
+                <button onclick="openSubtitlePanel()" id="subtitleBtn">CC</button>
+                <button onclick="toggleFavoriteInPlayer()" id="playerFavoriteBtn">☆ Favorite</button>
+                <button onclick="markWatched()">Mark Watched</button>
+                <button onclick="closePlayer()">Close</button>
+            </div>
+            <div class="now-playing" id="nowPlaying"></div>
+        </div>
+    </div>
+
+    <div class="filters">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search videos...">
+        </div>
+        <div class="filter-tabs">
+            <button class="filter-tab active" data-filter="all">Unwatched + Favorites</button>
+            <button class="filter-tab" data-filter="unwatched">Unwatched Only</button>
+            <button class="filter-tab" data-filter="watched">All Watched</button>
+            <button class="filter-tab" data-filter="favorites">Favorites</button>
+            <button class="filter-tab" data-filter="skipped">Skipped</button>
+        </div>
+        <select class="category-select" id="categorySelect">
+            <option value="">All Categories</option>
+        </select>
+    </div>
+
+    <div class="recent-banner" id="recentBanner" style="display: none;">
+        <div class="recent-banner-header">
+            <h2>&#9733; Recent Downloads</h2>
+        </div>
+        <div class="recent-banner-scroll" id="recentScroll">
+            <!-- Recent videos will be inserted here -->
+        </div>
+    </div>
+
+    <div class="stats" id="stats">Loading...</div>
+
+    <div class="video-grid" id="videoGrid">
+        <div class="loading">Loading videos...</div>
+    </div>
+
+    <div id="loadMoreTrigger"></div>
+
+    <!-- Summary Modal -->
+    <div class="summary-modal" id="summaryModal">
+        <div class="summary-modal-content">
+            <button class="summary-close" onclick="closeSummaryModal()">&times;</button>
+            <h2 id="summaryTitle">Video Summary</h2>
+
+            <div class="summary-options" id="summaryOptions">
+                <div class="summary-option">
+                    <label>Language</label>
+                    <select id="summaryLanguage">
+                        <option value="en">English</option>
+                        <option value="pl">Polski</option>
+                    </select>
+                </div>
+                <div class="summary-option">
+                    <label>Detail</label>
+                    <select id="summaryDetail">
+                        <option value="brief">Brief (2-3 sentences)</option>
+                        <option value="detailed">Detailed</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="summary-actions" id="summaryActions">
+                <button class="btn" onclick="generateSummaryForCurrentVideo()">Generate Summary</button>
+                <button class="btn" onclick="closeSummaryModal()">Cancel</button>
+            </div>
+
+            <div id="summaryContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const API = '/api';
+        let allVideos = [];
+        let watchHistory = {};
+        let currentFilter = 'all';
+        let currentCategory = '';
+        let currentVideoId = null;
+        let savePositionTimer = null;
+
+        // Lazy loading state - API level pagination
+        let currentOffset = 0;
+        const PAGE_SIZE = 10;
+        let isLoadingMore = false;
+        let hasMoreToFetch = true;
+        let currentSort = 'recent';
+        let totalVideos = 0;
+
+        // ==================== CATEGORY EMOJI MAPPING ====================
+        const CATEGORY_EMOJIS = {
+            'Japanese': '🗼',
+            'Korean': '한',
+            'Music': '🎵',
+            'Sports': '⚽',
+            'News': '📰',
+            'Education': '📚',
+            'Nature': '🌿',
+            'Food': '🍜',
+            'Travel': '✈️',
+            'Comedy': '😂',
+            'TV Series': '📺',
+            'Tech': '💻',
+            'Gaming': '🎮',
+            'Science': '🔬',
+            'History': '🏛️',
+            'Movies': '🎬',
+            'AI': '🤖',
+            'Hardware': '🔧',
+            'Polish': '🇵🇱',
+            'Other': '📁'
+        };
+
+        function getCategoryEmoji(category) {
+            return CATEGORY_EMOJIS[category] || CATEGORY_EMOJIS['Other'];
+        }
+
+        // ==================== USER PROFILE & SETTINGS ====================
+        // Consistent user profile across devices with export/import functionality
+
+        class UserProfile {
+            constructor() {
+                this.storageKey = 'videoLibraryProfile';
+                this.settings = this.loadSettings();
+            }
+
+            // Default settings structure
+            getDefaults() {
+                return {
+                    version: 1,
+                    lastUpdated: null,
+                    filters: {
+                        currentFilter: 'all',
+                        currentCategory: '',
+                        searchQuery: '',
+                        favoritesOnly: false
+                    },
+                    view: {
+                        viewMode: 'grid',      // grid, list, compact
+                        cardSize: 'medium',     // small, medium, large
+                        showWatched: true,
+                        thumbnailMode: 'full'   // full, emoji, off
+                    },
+                    player: {
+                        autoPlay: false,
+                        defaultVolume: 80,
+                        subtitleLanguage: 'en',
+                        playbackSpeed: 1.0
+                    },
+                    channelBrowser: {
+                        lastUsedUrl: '',
+                        defaultLocation: 'auto',
+                        defaultLimit: 50
+                    },
+                    summaries: {
+                        defaultLanguage: 'en',
+                        defaultDetail: 'brief'
+                    },
+                    ui: {
+                        theme: 'dark',
+                        sidebarCollapsed: false,
+                        showStats: true
+                    }
+                };
+            }
+
+            // Load settings from localStorage
+            loadSettings() {
+                try {
+                    const saved = localStorage.getItem(this.storageKey);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        // Merge with defaults to handle new settings
+                        return { ...this.getDefaults(), ...parsed };
+                    }
+                } catch (e) {
+                    console.warn('Failed to load user settings:', e);
+                }
+                return this.getDefaults();
+            }
+
+            // Save settings to localStorage
+            saveSettings() {
+                this.settings.lastUpdated = new Date().toISOString();
+                try {
+                    localStorage.setItem(this.storageKey, JSON.stringify(this.settings));
+                    return true;
+                } catch (e) {
+                    console.warn('Failed to save user settings:', e);
+                    return false;
+                }
+            }
+
+            // Get a specific setting
+            get(path, defaultValue = null) {
+                const keys = path.split('.');
+                let value = this.settings;
+                for (const key of keys) {
+                    if (value && typeof value === 'object') {
+                        value = value[key];
+                    } else {
+                        return defaultValue;
+                    }
+                }
+                return value !== undefined ? value : defaultValue;
+            }
+
+            // Set a specific setting
+            set(path, value) {
+                const keys = path.split('.');
+                let obj = this.settings;
+                for (let i = 0; i < keys.length - 1; i++) {
+                    const key = keys[i];
+                    if (!(key in obj)) {
+                        obj[key] = {};
+                    }
+                    obj = obj[key];
+                }
+                obj[keys[keys.length - 1]] = value;
+                this.saveSettings();
+            }
+
+            // Export settings to JSON (for sync between devices)
+            export() {
+                return JSON.stringify(this.settings, null, 2);
+            }
+
+            // Import settings from JSON
+            import(jsonString) {
+                try {
+                    const imported = JSON.parse(jsonString);
+                    // Validate version
+                    if (imported.version && imported.version >= 1) {
+                        this.settings = { ...this.getDefaults(), ...imported };
+                        this.saveSettings();
+                        return { success: true, message: 'Settings imported successfully' };
+                    } else {
+                        return { success: false, message: 'Invalid settings version' };
+                    }
+                } catch (e) {
+                    return { success: false, message: 'Invalid JSON format' };
+                }
+            }
+
+            // Reset to defaults
+            reset() {
+                this.settings = this.getDefaults();
+                this.saveSettings();
+            }
+
+            // Apply saved settings to UI
+            applyToUI() {
+                // Apply filter settings
+                const savedFilter = this.get('filters.currentFilter');
+                if (savedFilter) {
+                    currentFilter = savedFilter;
+                    document.querySelectorAll('.filter-tab').forEach(t => {
+                        t.classList.toggle('active', t.dataset.filter === savedFilter);
+                    });
+                }
+
+                const savedCategory = this.get('filters.currentCategory');
+                if (savedCategory) {
+                    currentCategory = savedCategory;
+                    const select = document.getElementById('categorySelect');
+                    if (select) select.value = savedCategory;
+                }
+
+                // Apply view settings
+                const viewMode = this.get('view.viewMode', 'grid');
+                document.body.dataset.viewMode = viewMode;
+
+                const cardSize = this.get('view.cardSize', 'medium');
+                document.body.dataset.cardSize = cardSize;
+
+                // Apply theme
+                const theme = this.get('ui.theme', 'dark');
+                document.body.dataset.theme = theme;
+            }
+        }
+
+        // Global user profile instance
+        const userProfile = new UserProfile();
+
+        // Helper functions for settings persistence
+        function saveFilterSetting(filterType, value) {
+            userProfile.set(`filters.${filterType}`, value);
+        }
+
+        function saveViewSetting(setting, value) {
+            userProfile.set(`view.${setting}`, value);
+        }
+
+        // ==================== AUTH & SYNC FUNCTIONS ====================
+
+        let currentSyncVersion = null;
+        let serverSettings = null;
+        let isLoggedIn = false;
+        let currentUsername = null;
+
+        // Check login status on page load
+        async function checkAuthStatus() {
+            try {
+                const res = await fetch(`${API}/auth/me`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.username) {
+                        isLoggedIn = true;
+                        currentUsername = data.username;
+                        updateAuthUI();
+                        await loadServerSettings();
+                    }
+                }
+            } catch (err) {
+                console.error('Auth check failed:', err);
+            }
+        }
+
+        function updateAuthUI() {
+            const loginSection = document.getElementById('loginSection');
+            const registerSection = document.getElementById('registerSection');
+            const syncUsername = document.getElementById('syncUsername');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const syncBtn = document.getElementById('syncBtn');
+
+            if (isLoggedIn) {
+                loginSection.style.display = 'none';
+                registerSection.style.display = 'none';
+                syncUsername.textContent = currentUsername;
+                logoutBtn.style.display = 'inline-block';
+                syncBtn.disabled = false;
+            } else {
+                loginSection.style.display = 'block';
+                registerSection.style.display = 'none';
+                syncUsername.textContent = 'Not logged in';
+                logoutBtn.style.display = 'none';
+                syncBtn.disabled = true;
+            }
+        }
+
+        function showRegisterForm() {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('registerSection').style.display = 'block';
+        }
+
+        function showLoginForm() {
+            document.getElementById('registerSection').style.display = 'none';
+            document.getElementById('loginSection').style.display = 'block';
+        }
+
+        async function loginUser() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!username || !password) {
+                alert('Please enter username and password');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    isLoggedIn = true;
+                    currentUsername = data.username;
+                    updateAuthUI();
+                    await loadServerSettings();
+
+                    // Clear form
+                    document.getElementById('loginUsername').value = '';
+                    document.getElementById('loginPassword').value = '';
+                } else {
+                    const err = await res.json();
+                    alert('Login failed: ' + (err.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Login error: ' + err.message);
+            }
+        }
+
+        async function registerUser() {
+            const username = document.getElementById('registerUsername').value.trim();
+            const password = document.getElementById('registerPassword').value;
+            const confirm = document.getElementById('registerConfirm').value;
+
+            if (!username || !password) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            if (username.length < 3) {
+                alert('Username must be at least 3 characters');
+                return;
+            }
+
+            if (password.length < 6) {
+                alert('Password must be at least 6 characters');
+                return;
+            }
+
+            if (password !== confirm) {
+                alert('Passwords do not match');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    alert(`Account created for "${data.username}"! You can now sign in.`);
+                    showLoginForm();
+
+                    // Clear form
+                    document.getElementById('registerUsername').value = '';
+                    document.getElementById('registerPassword').value = '';
+                    document.getElementById('registerConfirm').value = '';
+                } else {
+                    const err = await res.json();
+                    alert('Registration failed: ' + (err.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Registration error: ' + err.message);
+            }
+        }
+
+        async function logoutUser() {
+            try {
+                await fetch(`${API}/auth/logout`, { method: 'POST' });
+                isLoggedIn = false;
+                currentUsername = null;
+                currentSyncVersion = null;
+                serverSettings = null;
+                updateAuthUI();
+                document.getElementById('lastSyncTime').textContent = 'Never';
+            } catch (err) {
+                alert('Logout error: ' + err.message);
+            }
+        }
+
+        async function loadServerSettings() {
+            if (!isLoggedIn) return;
+
+            try {
+                const res = await fetch(`${API}/settings`);
+                if (res.ok) {
+                    const data = await res.json();
+                    serverSettings = data.settings;
+                    currentSyncVersion = data.version;
+
+                    // Update last sync time
+                    if (data.updated_at) {
+                        document.getElementById('lastSyncTime').textContent =
+                            formatTimeAgo(new Date(data.updated_at));
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to load server settings:', err);
+            }
+        }
+
+        async function syncWithServer() {
+            if (!isLoggedIn) {
+                alert('Please sign in first');
+                return;
+            }
+
+            const syncBtn = document.getElementById('syncBtn');
+            const originalText = syncBtn.textContent;
+            syncBtn.disabled = true;
+            syncBtn.textContent = 'Syncing...';
+
+            try {
+                // Prepare current local settings
+                const localSettings = userProfile.settings;
+
+                const res = await fetch(`${API}/settings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        settings: localSettings,
+                        version: currentSyncVersion || 0,
+                        action: 'auto'
+                    })
+                });
+
+                if (res.status === 409) {
+                    // Conflict detected - show resolution dialog
+                    const conflict = await res.json();
+                    showConflictDialog(conflict);
+                } else if (res.ok) {
+                    const data = await res.json();
+                    currentSyncVersion = data.version;
+                    document.getElementById('lastSyncTime').textContent = 'Just now';
+                    alert('Settings synced successfully!');
+                } else {
+                    const err = await res.json();
+                    alert('Sync failed: ' + (err.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Sync error: ' + err.message);
+            } finally {
+                syncBtn.disabled = false;
+                syncBtn.textContent = originalText;
+            }
+        }
+
+        function showConflictDialog(conflict) {
+            // Create and show conflict resolution modal
+            const modal = document.createElement('div');
+            modal.className = 'settings-modal visible';
+            modal.style.zIndex = '3000';
+            modal.id = 'conflictModal';
+
+            const serverDate = conflict.server_updated_at ?
+                formatTimeAgo(new Date(conflict.server_updated_at)) : 'Unknown';
+
+            modal.innerHTML = `
+                <div class="settings-modal-content" style="max-width: 500px;">
+                    <button class="settings-close" onclick="this.closest('.settings-modal').remove()">&times;</button>
+                    <h2>&#9888; Settings Conflict</h2>
+                    <p style="margin-bottom: 20px;">Your settings were modified on another device or session.</p>
+
+                    <div style="display: flex; gap: 20px; margin-bottom: 20px;">
+                        <div style="flex: 1; padding: 15px; background: var(--bg-player, #1a1a2e); border-radius: 8px; border: 1px solid #3a3a5a;">
+                            <h4 style="margin: 0 0 5px 0;">This Device</h4>
+                            <small style="color: var(--text-muted, #888);">Version: ${conflict.client_version}</small>
+                        </div>
+                        <div style="flex: 1; padding: 15px; background: var(--bg-player, #1a1a2e); border-radius: 8px; border: 1px solid #3a3a5a;">
+                            <h4 style="margin: 0 0 5px 0;">Server Version</h4>
+                            <small style="color: var(--text-muted, #888);">Version: ${conflict.server_version}</small>
+                            <small style="display: block; color: var(--text-muted, #888);">Updated: ${serverDate}</small>
+                        </div>
+                    </div>
+
+                    <p style="margin-bottom: 15px;">Which version do you want to keep?</p>
+
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn" onclick="resolveConflict('keep_server', this)">Keep Server Version</button>
+                        <button class="btn" onclick="resolveConflict('keep_local', this)">Keep This Device</button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+        }
+
+        async function resolveConflict(action, button) {
+            const modal = document.getElementById('conflictModal');
+            if (modal) modal.remove();
+
+            if (action === 'keep_server' && serverSettings) {
+                // Load server settings
+                userProfile.settings = { ...userProfile.getDefaults(), ...serverSettings };
+                userProfile.saveSettings();
+                userProfile.applyToUI();
+                currentSyncVersion = serverSettings.version || 1;
+            }
+
+            // Now sync with chosen action
+            try {
+                const res = await fetch(`${API}/settings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        settings: userProfile.settings,
+                        version: currentSyncVersion || 0,
+                        action: action === 'keep_server' ? 'force_client' : 'auto'
+                    })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    currentSyncVersion = data.version;
+                    document.getElementById('lastSyncTime').textContent = 'Just now';
+                    alert('Conflict resolved. Settings synced!');
+                } else {
+                    alert('Error resolving conflict');
+                }
+            } catch (err) {
+                alert('Error resolving conflict: ' + err.message);
+            }
+        }
+
+        function formatTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+
+            if (seconds < 60) return 'Just now';
+            if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
+            if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
+            return Math.floor(seconds / 86400) + 'd ago';
+        }
+
+        // ==================== END AUTH & SYNC FUNCTIONS ====================
+
+        // Fetch initial data on load
+        async function init() {
+            try {
+                const [watchRes, syncRes] = await Promise.all([
+                    fetch(`${API}/watch`),
+                    fetch(`${API}/sync/status`)
+                ]);
+
+                watchHistory = await watchRes.json();
+                updateSyncStatus(await syncRes.json());
+
+                // Fetch recent videos for the banner
+                await fetchRecentVideos();
+
+                // Reset state
+                currentOffset = 0;
+                allVideos = [];
+                hasMoreToFetch = true;
+
+                // Fetch first batch of videos (sorted by recent)
+                await fetchVideos();
+
+                setupIntersectionObserver();
+                setupEventListeners();
+                userProfile.applyToUI();  // Apply saved user profile settings
+
+                // Check if user is logged in
+                await checkAuthStatus();
+            } catch (err) {
+                console.error('Failed to load:', err);
+                document.getElementById('videoGrid').innerHTML =
+                    '<div class="loading">Failed to load videos. Is the server running?</div>';
+            }
+        }
+
+        async function fetchRecentVideos() {
+            try {
+                const res = await fetch(`${API}/recent`);
+                const data = await res.json();
+
+                if (data.videos && data.videos.length > 0) {
+                    renderRecentBanner(data.videos);
+                    document.getElementById('recentBanner').style.display = 'block';
+                }
+            } catch (err) {
+                console.error('Failed to fetch recent videos:', err);
+            }
+        }
+
+        function renderRecentBanner(videos) {
+            const scroll = document.getElementById('recentScroll');
+            scroll.innerHTML = videos.map(v => `
+                <div class="recent-item" onclick="playVideo('${escapeHtml(v.id)}')">
+                    <img class="recent-thumbnail"
+                         src="/thumbnails/${encodeURIComponent(v.thumbnail)}?_=${v.mtime || Date.now()}"
+                         loading="lazy"
+                         alt=""
+                         onerror="this.style.display='none'">
+                    <div class="recent-title">${escapeHtml(v.title)}</div>
+                    <div class="recent-meta">${formatRecentDate(v.added_date)}</div>
+                </div>
+            `).join('');
+        }
+
+        function formatRecentDate(isoString) {
+            const date = new Date(isoString);
+            const now = new Date();
+            const daysDiff = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+
+            if (daysDiff === 0) return 'Today';
+            if (daysDiff === 1) return 'Yesterday';
+            if (daysDiff < 7) return `${daysDiff} days ago`;
+            return date.toLocaleDateString();
+        }
+
+        // Fetch videos with pagination
+        async function fetchVideos(reset = false) {
+            if (isLoadingMore) return;
+            if (!hasMoreToFetch && !reset) return;
+
+            isLoadingMore = true;
+
+            if (reset) {
+                currentOffset = 0;
+                allVideos = [];
+                hasMoreToFetch = true;
+                document.getElementById('videoGrid').innerHTML = '';
+            }
+
+            updateLoadingState();
+
+            try {
+                const url = `${API}/videos?offset=${currentOffset}&limit=${PAGE_SIZE}&sort=${currentSort}`;
+                const res = await fetch(url);
+                const data = await res.json();
+
+                // Handle both paginated format and legacy array format
+                const newVideos = data.videos || data;
+                const totalCount = data.total || newVideos.length;
+
+                if (reset || totalVideos === 0) {
+                    totalVideos = totalCount;
+                }
+
+                // Append new videos
+                allVideos = [...allVideos, ...newVideos];
+
+                // Update offset and check if more to fetch
+                currentOffset += newVideos.length;
+                hasMoreToFetch = newVideos.length === PAGE_SIZE;
+
+                // Populate categories from all loaded videos
+                populateCategories();
+
+                // Render the new batch
+                renderNewVideos(newVideos);
+
+                // Update stats
+                updateStats();
+            } catch (err) {
+                console.error('Failed to fetch videos:', err);
+                document.getElementById('videoGrid').innerHTML =
+                    '<div class="loading">Failed to load videos. Is the server running?</div>';
+            } finally {
+                isLoadingMore = false;
+                updateLoadingState();
+            }
+        }
+
+        function updateLoadingState() {
+            const grid = document.getElementById('videoGrid');
+            const existingLoader = grid.querySelector('.loading-more');
+
+            if (isLoadingMore && hasMoreToFetch) {
+                if (!existingLoader) {
+                    const loader = document.createElement('div');
+                    loader.className = 'loading-more';
+                    loader.style.cssText = 'text-align: center; padding: 20px; color: var(--text-muted); grid-column: 1/-1;';
+                    loader.innerHTML = 'Loading more videos...';
+                    grid.appendChild(loader);
+                }
+            } else if (existingLoader) {
+                existingLoader.remove();
+            }
+
+            // Show end message if no more videos
+            if (!hasMoreToFetch && allVideos.length > 0) {
+                const existingEnd = grid.querySelector('.end-message');
+                if (!existingEnd) {
+                    const endMsg = document.createElement('div');
+                    endMsg.className = 'end-message';
+                    endMsg.style.cssText = 'text-align: center; padding: 20px; color: var(--text-muted); grid-column: 1/-1;';
+                    endMsg.textContent = `Showing ${allVideos.length} of ${totalVideos || allVideos.length} videos`;
+                    grid.appendChild(endMsg);
+                }
+            }
+        }
+
+        function updateStats() {
+            const filtered = getFilteredVideos();
+            document.getElementById('stats').textContent =
+                `${filtered.length} video${filtered.length !== 1 ? 's' : ''}${totalVideos > filtered.length ? ` (of ${totalVideos} total)` : ''}`;
+        }
+
+        function updateSyncStatus(data) {
+            const lastSyncEl = document.getElementById('lastSync');
+            if (data.last_sync) {
+                const ago = formatTimeAgo(new Date(data.last_sync));
+                lastSyncEl.textContent = ago;
+            } else {
+                lastSyncEl.textContent = 'Never';
+            }
+        }
+
+        function formatTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            if (seconds < 60) return 'Just now';
+            if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+            if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+            return `${Math.floor(seconds / 86400)}d ago`;
+        }
+
+        function populateCategories() {
+            // Get unique categories from all loaded videos
+            const categories = [...new Set(allVideos.map(v => v.category).filter(c => c))];
+            const select = document.getElementById('categorySelect');
+
+            // Save current selection
+            const currentValue = select.value;
+
+            select.innerHTML = '<option value="">All Categories</option>';
+            categories.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                select.appendChild(opt);
+            });
+
+            // Restore selection if still valid
+            if (categories.includes(currentValue)) {
+                select.value = currentValue;
+            }
+        }
+
+        function getFilteredVideos() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+
+            return allVideos.filter(v => {
+                const matchesSearch = v.title.toLowerCase().includes(search);
+                const matchesCategory = !currentCategory || v.category === currentCategory;
+
+                // Watch history keys are URL-encoded
+                const watch = watchHistory[encodeURIComponent(v.id)];
+
+                // Auto-hide watched unless favorited
+                const isVisible = !watch?.watched || watch?.favorite;
+
+                const matchesFilter =
+                    currentFilter === 'all' ? isVisible :
+                    currentFilter === 'unwatched' ? !watch?.watched :
+                    currentFilter === 'watched' ? watch?.watched :
+                    currentFilter === 'favorites' ? watch?.favorite :
+                    currentFilter === 'skipped' ? watch?.skipped : true;
+
+                return matchesSearch && matchesCategory && matchesFilter;
+            });
+        }
+
+        /**
+         * Sprawdza status napisów dla konkretnego wideo.
+         *
+         * @param {string} videoId - ID wideo (YouTube ID)
+         * @param {string} language - Kod języka ('auto', 'pl', 'en')
+         * @returns {Promise<Object>} Obiekt statusu:
+         *   - status: "ok" | "missing" | "error"
+         *   - path: ścieżka (tylko gdy "ok")
+         *   - language: język napisów
+         *   - errorCode: kod błędu (gdy "error")
+         *   - errorMessage: wiadomość (gdy "error" lub "missing")
+         */
+        async function checkSubtitles(videoId, language = 'auto') {
+            const encodedId = encodeURIComponent(videoId);
+            const langParam = language === 'auto' ? 'auto' : language;
+
+            try {
+                const res = await fetch(`/api/videos/${encodedId}/subtitles/status?lang=${langParam}`);
+                const data = await res.json();
+                return data;
+            } catch (err) {
+                console.error('Błąd sprawdzania napisów:', err);
+                return {
+                    status: 'error',
+                    errorCode: 'NETWORK_ERROR',
+                    errorMessage: 'Nie udało się połączyć z serwerem'
+                };
+            }
+        }
+
+        /**
+         * Renderuje przycisk akcji wideo na podstawie statusu napisów.
+         * Zwraca "Summarize" gdy napisy są dostępne, "Download subtitles" gdy nie.
+         *
+         * @param {string} encodedId - URL-encoded ID wideo
+         * @param {Object} video - Obiekt wideo z allVideos
+         * @param {string} encodedTitle - URL-encoded tytuł wideo
+         * @returns {string} HTML przycisku
+         */
+        function renderVideoActionButtons(encodedId, video, encodedTitle) {
+            const hasSubs = video.hasSubtitles || false;
+
+            if (hasSubs) {
+                // Napisy dostępne - pokaż przycisk "Summarize"
+                return `<button class="summary-btn" onclick="event.stopPropagation(); openSummaryModal('${encodedId}', '${encodedTitle}')" title="Generate summary">Summarize</button>`;
+            } else {
+                // Brak napisów - pokaż przycisk "Download subtitles"
+                return `<button class="download-subs-btn" onclick="event.stopPropagation(); downloadVideoSubtitles('${encodedId}', this)" title="Download subtitles from YouTube">Download subtitles</button>`;
+            }
+        }
+
+        /**
+         * Pobiera napisy dla wideo i aktualizuje przycisk po sukcesie.
+         *
+         * @param {string} videoId - ID wideo
+         * @param {HTMLElement} button - Element przycisku do aktualizacji
+         */
+        async function downloadVideoSubtitles(videoId, button) {
+            const encodedId = encodeURIComponent(videoId);
+            const video = allVideos.find(v => v.id === videoId);
+            const encodedTitle = video ? encodeURIComponent(video.title) : encodedId;
+
+            // Pokaż stan ładowania
+            const originalHTML = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = '<span class="loading-spinner"></span> Downloading...';
+
+            try {
+                const res = await fetch(`/api/subtitles/${encodedId}/download/auto`, {
+                    method: 'POST'
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    // Sukces - zaktualizuj stan wideo
+                    if (video) {
+                        video.hasSubtitles = true;
+                    }
+
+                    // Zastąp przycisk "Download" przyciskiem "Summarize"
+                    button.outerHTML = `<button class="summary-btn" onclick="event.stopPropagation(); openSummaryModal('${encodedId}', '${encodedTitle}')" title="Generate summary">Summarize</button>`;
+
+                    // Pokaż toast z sukcesem
+                    showToast('✓ Subtitles downloaded successfully!', 'success');
+                } else {
+                    // Błąd - przywróć przycisk i pokaż komunikat
+                    button.disabled = false;
+                    button.innerHTML = originalHTML;
+
+                    let errorMsg = data.errorMessage || 'Failed to download subtitles';
+
+                    // Tłumaczenie kodów błędów na polskie komunikaty
+                    if (data.errorCode === 'NO_SUBTITLES_SOURCE') {
+                        errorMsg = 'YouTube nie udostępnia napisów dla tego wideo.';
+                    } else if (data.errorCode === 'NETWORK_ERROR') {
+                        errorMsg = 'Błąd sieci. Sprawdź połączenie i spróbuj ponownie.';
+                    } else if (data.errorCode === 'DISK_ERROR') {
+                        errorMsg = 'Brak miejsca na dysku lub brak uprawnień.';
+                    } else if (data.errorCode === 'DOWNLOADER_ERROR') {
+                        errorMsg = 'Błąd pobierania. Spróbuj ponownie później.';
+                    }
+
+                    showToast(`✖ ${errorMsg}`, 'error');
+                }
+            } catch (err) {
+                console.error('Błąd pobierania napisów:', err);
+                button.disabled = false;
+                button.innerHTML = originalHTML;
+                showToast('✖ Network error while downloading subtitles', 'error');
+            }
+        }
+
+        /**
+         * Wyświetla tymczasowe powiadomienie (toast).
+         *
+         * @param {string} message - Tekst wiadomości
+         * @param {string} type - Typ: 'success', 'error', 'warning', 'info'
+         */
+        function showToast(message, type = 'info') {
+            // Usuń istniejący toast jeśli jest
+            const existingToast = document.querySelector('.toast-notification');
+            if (existingToast) {
+                existingToast.remove();
+            }
+
+            // Utwórz element toast
+            const toast = document.createElement('div');
+            toast.className = `toast-notification toast-${type}`;
+            toast.textContent = message;
+
+            // Dodaj do DOM
+            document.body.appendChild(toast);
+
+            // Animacja wejścia
+            requestAnimationFrame(() => {
+                toast.classList.add('visible');
+            });
+
+            // Usuń po 4 sekundach
+            setTimeout(() => {
+                toast.classList.remove('visible');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function renderVideos(reset = true) {
+            const filtered = getFilteredVideos();
+
+            if (reset) {
+                document.getElementById('videoGrid').innerHTML = '';
+                // Re-render all currently loaded videos
+                filtered.forEach(v => renderVideoCard(v));
+            }
+
+            updateStats();
+        }
+
+        // Render new video cards without clearing existing ones
+        function renderNewVideos(videos) {
+            const grid = document.getElementById('videoGrid');
+            // Remove loading indicator
+            const loading = grid.querySelector('.loading');
+            if (loading && videos.length > 0) {
+                loading.remove();
+            }
+
+            videos.forEach(v => renderVideoCard(v));
+        }
+
+        function renderVideoCard(v) {
+            const grid = document.getElementById('videoGrid');
+            // Use a simple ID for tracking - escape for querySelector
+            const escapedId = CSS.escape(v.id);
+            // Check if card already exists
+            if (grid.querySelector(`[data-vid="${escapedId}"]`)) return;
+
+            // Watch history keys are URL-encoded
+            const watch = watchHistory[encodeURIComponent(v.id)] || {};
+            const progress = watch.position && v.duration ? (watch.position / v.duration) * 100 : 0;
+            const encodedId = encodeURIComponent(v.id);
+            const encodedTitle = encodeURIComponent(v.thumbnail);  // thumbnail now contains title
+            const thumbnailMode = userProfile.settings.view.thumbnailMode || 'full';
+
+            // Generate thumbnail HTML based on mode
+            let thumbnailHTML = '';
+            if (thumbnailMode === 'full') {
+                thumbnailHTML = `
+                    <img class="thumbnail" src="/thumbnails/${encodedTitle}.jpg?_=${v.mtime || Date.now()}" loading="lazy" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                    <div class="thumbnail-placeholder" style="display:none"></div>`;
+            } else if (thumbnailMode === 'emoji') {
+                const emoji = getCategoryEmoji(v.category || 'Other');
+                thumbnailHTML = `<div class="thumbnail thumbnail-emoji"><span class="category-emoji">${emoji}</span></div>`;
+            } else {
+                // Off - no thumbnail
+                thumbnailHTML = `<div class="thumbnail thumbnail-hidden"></div>`;
+            }
+
+            const card = document.createElement('div');
+            card.className = `video-card ${watch.watched ? 'watched' : ''} ${watch.favorite ? 'favorite' : ''}`;
+            card.dataset.vid = v.id;  // Store raw ID, use data-vid attribute
+            card.onclick = () => playVideo(v.id);
+            card.innerHTML = `
+                <button class="skip-btn" onclick="event.stopPropagation(); skipVideo('${encodedId}')">Skip</button>
+                <button class="favorite-btn ${watch.favorite ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite('${encodedId}')" title="Toggle favorite">${watch.favorite ? '&#9733;' : '&#9734;'}</button>
+                ${renderVideoActionButtons(encodedId, v, encodeURIComponent(v.title))}
+                <button class="delete-btn" onclick="event.stopPropagation(); deleteVideo('${encodedId}')" title="Delete video">🗑</button>
+                ${thumbnailHTML}
+                <div class="video-info">
+                    <div class="video-title">${escapeHtml(v.title)}</div>
+                    <div class="video-meta">
+                        <span>${v.size}</span>
+                        ${v.category ? `<span class="video-category">${escapeHtml(v.category)}</span>` : ''}
+                    </div>
+                    ${progress > 0 ? `<div class="progress-bar"><div class="progress-fill" style="width: ${progress}%"></div></div>` : ''}
+                </div>
+            `;
+            grid.appendChild(card);
+        }
+
+        function setupIntersectionObserver() {
+            const trigger = document.getElementById('loadMoreTrigger');
+
+            const observer = new IntersectionObserver((entries) => {
+                if (entries[0].isIntersecting && hasMoreToFetch && !isLoadingMore) {
+                    fetchVideos();
+                }
+            }, { rootMargin: '200px' });
+
+            observer.observe(trigger);
+        }
+
+        async function playVideo(id) {
+            const video = allVideos.find(v => v.id === id);
+            if (!video) return;
+
+            currentVideoId = id;
+            const player = document.getElementById('player');
+            const subtitles = document.getElementById('subtitles');
+
+            player.src = `/videos/${encodeURIComponent(video.file)}`;
+            subtitles.src = video.subtitle ? `/videos/${encodeURIComponent(video.subtitle)}` : '';
+            subtitles.srcLang = 'en';
+
+            // Resume from last position (watch history keys are URL-encoded)
+            const watch = watchHistory[encodeURIComponent(id)];
+            if (watch?.position) {
+                player.currentTime = watch.position;
+            }
+
+            document.getElementById('playerSection').classList.add('active');
+            document.getElementById('nowPlaying').textContent = video.title;
+            updatePlayerFavoriteButton();
+            player.play();
+
+            // Auto-save position
+            player.addEventListener('timeupdate', onTimeUpdate);
+            player.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function onTimeUpdate() {
+            if (!currentVideoId) return;
+
+            const player = document.getElementById('player');
+            const position = player.currentTime;
+
+            // Debounce saves
+            clearTimeout(savePositionTimer);
+            savePositionTimer = setTimeout(() => {
+                saveWatchProgress(currentVideoId, position);
+            }, 2000);
+        }
+
+        async function saveWatchProgress(id, position) {
+            const video = allVideos.find(v => v.id === id);
+            if (!video) return;
+
+            const isWatched = position > (video.duration * 0.9);
+            const encodedId = encodeURIComponent(id);
+
+            watchHistory[encodedId] = {
+                ...watchHistory[encodedId],
+                position,
+                watched: isWatched,
+                last_played: new Date().toISOString()
+            };
+
+            await fetch(`${API}/watch/${encodedId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ position, watched: isWatched })
+            });
+
+            // Update just this card's state instead of re-rendering everything
+            updateVideoCard(id);
+        }
+
+        function updateVideoCard(id) {
+            const grid = document.getElementById('videoGrid');
+            const card = grid.querySelector(`[data-vid="${CSS.escape(id)}"]`);
+
+            if (card) {
+                // Watch history keys are URL-encoded
+                const watch = watchHistory[encodeURIComponent(id)] || {};
+                const video = allVideos.find(v => v.id === id);
+                const progress = watch.position && video?.duration ? (watch.position / video.duration) * 100 : 0;
+
+                // Update watched class
+                card.classList.toggle('watched', watch.watched || false);
+                // Update favorite class
+                card.classList.toggle('favorite', watch.favorite || false);
+
+                // Update favorite button
+                let favBtn = card.querySelector('.favorite-btn');
+                if (favBtn) {
+                    favBtn.classList.toggle('active', watch.favorite || false);
+                    favBtn.innerHTML = watch.favorite ? '&#9733;' : '&#9734;';
+                }
+
+                // Update progress bar
+                let progressBar = card.querySelector('.progress-bar');
+                if (progress > 0) {
+                    if (!progressBar) {
+                        const videoInfo = card.querySelector('.video-info');
+                        progressBar = document.createElement('div');
+                        progressBar.className = 'progress-bar';
+                        videoInfo.appendChild(progressBar);
+                    }
+                    const progressFill = progressBar.querySelector('.progress-fill') || document.createElement('div');
+                    progressFill.className = 'progress-fill';
+                    progressFill.style.width = `${progress}%`;
+                    if (!progressFill.parentElement) {
+                        progressBar.appendChild(progressFill);
+                    }
+                } else if (progressBar) {
+                    progressBar.remove();
+                }
+            }
+        }
+
+        async function markWatched() {
+            if (!currentVideoId) return;
+            const player = document.getElementById('player');
+            await saveWatchProgress(currentVideoId, player.currentTime);
+            updateVideoCard(currentVideoId);
+        }
+
+        function skip(seconds) {
+            const player = document.getElementById('player');
+            player.currentTime = Math.max(0, Math.min(player.duration, player.currentTime + seconds));
+        }
+
+        function toggleFullscreen() {
+            const player = document.getElementById('player');
+            if (document.fullscreenElement) {
+                document.exitFullscreen();
+            } else {
+                player.requestFullscreen();
+            }
+        }
+
+        function toggleFavoriteInPlayer() {
+            if (!currentVideoId) return;
+            toggleFavorite(currentVideoId);
+            updatePlayerFavoriteButton();
+        }
+
+        function updatePlayerFavoriteButton() {
+            if (!currentVideoId) return;
+            const watch = watchHistory[encodeURIComponent(currentVideoId)] || {};
+            const btn = document.getElementById('playerFavoriteBtn');
+            if (btn) {
+                btn.textContent = watch?.favorite ? '★ Favorited' : '☆ Favorite';
+            }
+        }
+
+        function closePlayer() {
+            const player = document.getElementById('player');
+            player.pause();
+            player.src = '';
+            document.getElementById('playerSection').classList.remove('active');
+            currentVideoId = null;
+        }
+
+        async function skipVideo(id) {
+            const encodedId = encodeURIComponent(id);
+            watchHistory[encodedId] = { ...watchHistory[encodedId], skipped: true };
+            await fetch(`${API}/skip/${encodedId}`, { method: 'POST' });
+            // Hide the skipped video card
+            const card = document.querySelector(`[data-vid="${CSS.escape(id)}"]`);
+            if (card) card.classList.add('skipped');
+        }
+
+        async function toggleFavorite(id) {
+            const encodedId = encodeURIComponent(id);
+            const watch = watchHistory[encodedId] || {};
+            const newFavorite = !watch.favorite;
+
+            watchHistory[encodedId] = { ...watch, favorite: newFavorite };
+
+            try {
+                const res = await fetch(`${API}/favorite/${encodedId}`, { method: 'POST' });
+                const data = await res.json();
+                watchHistory[encodedId].favorite = data.favorite;
+                updateVideoCard(id);
+            } catch (err) {
+                console.error('Failed to toggle favorite:', err);
+            }
+        }
+
+        async function deleteVideo(id) {
+            const video = allVideos.find(v => v.id === id);
+            if (!video) return;
+
+            if (!confirm(`Delete "${video.title}"?`)) return;
+
+            try {
+                const res = await fetch(`${API}/videos/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                if (res.ok) {
+                    const card = document.querySelector(`[data-vid="${CSS.escape(id)}"]`);
+                    if (card) card.remove();
+                    allVideos = allVideos.filter(v => v.id !== id);
+                    updateStats();
+                }
+            } catch (err) {
+                console.error('Failed to delete video:', err);
+                alert('Failed to delete video');
+            }
+        }
+
+        // Subtitle management
+        let currentSubtitleLang = 'off';
+
+        function openSubtitlePanel() {
+            const panel = document.getElementById('subtitlePanel');
+            panel.classList.add('visible');
+            updateSubtitleStatus();
+        }
+
+        function closeSubtitlePanel() {
+            const panel = document.getElementById('subtitlePanel');
+            panel.classList.remove('visible');
+        }
+
+        function updateSubtitleStatus() {
+            const statusDiv = document.getElementById('subtitleStatus');
+            const video = allVideos.find(v => v.id === currentVideoId);
+
+            if (!video) {
+                statusDiv.innerHTML = '<div class="subtitle-status subtitle-status--disabled">No video loaded</div>';
+                return;
+            }
+
+            const encodedId = encodeURIComponent(currentVideoId);
+            const hasSubs = video.hasSubtitles || false;
+
+            if (currentSubtitleLang === 'off') {
+                statusDiv.innerHTML = '<div class="subtitle-status subtitle-status--disabled">Subtitles disabled</div>';
+            } else if (hasSubs) {
+                statusDiv.innerHTML = `<div class="subtitle-status subtitle-status--available">✓ Subtitles available (${currentSubtitleLang})</div>`;
+            } else {
+                statusDiv.innerHTML = `<div class="subtitle-status subtitle-status--missing">⚠ No subtitles - click Download to get from YouTube</div>`;
+            }
+        }
+
+        function setSubtitleLang(lang) {
+            currentSubtitleLang = lang;
+
+            // Update tab active state
+            document.querySelectorAll('.subtitle-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.lang === lang);
+            });
+
+            // Update player track
+            const track = document.getElementById('subtitles');
+            const player = document.getElementById('player');
+
+            player.textTracks.forEach(t => t.mode = 'disabled');
+
+            if (lang !== 'off') {
+                track.src = `/api/subtitles/${encodeURIComponent(currentVideoId)}/${lang}`;
+                track.srclang = lang === 'auto' ? 'en' : lang;
+                track.label = lang === 'pl' ? 'Polish' : lang === 'en' ? 'English' : 'Auto';
+
+                // Try to load and enable the track
+                const loadPromise = new Promise((resolve) => {
+                    if (track.track.mode === 'loaded') {
+                        resolve();
+                    } else {
+                        track.addEventListener('load', resolve, { once: true });
+                        setTimeout(resolve, 1000);
+                    }
+                });
+
+                loadPromise.then(() => {
+                    if (player.textTracks.length > 0) {
+                        player.textTracks[0].mode = 'showing';
+                    }
+                });
+            }
+
+            updateSubtitleStatus();
+        }
+
+        async function downloadCurrentSubtitles() {
+            if (!currentVideoId) return;
+
+            const statusDiv = document.getElementById('subtitleStatus');
+            statusDiv.innerHTML = '<div class="subtitle-status">Downloading subtitles...</div>';
+
+            try {
+                const lang = currentSubtitleLang === 'off' ? 'auto' : currentSubtitleLang;
+                const res = await fetch(`/api/subtitles/${encodeURIComponent(currentVideoId)}/download/${lang}`, { method: 'POST' });
+                const data = await res.json();
+
+                if (data.success) {
+                    statusDiv.innerHTML = '<div class="subtitle-status subtitle-status--available">✓ Subtitles downloaded!</div>';
+                    // Update video in array
+                    const video = allVideos.find(v => v.id === currentVideoId);
+                    if (video) video.hasSubtitles = true;
+                    // Apply to player
+                    setSubtitleLang(currentSubtitleLang === 'off' ? 'auto' : currentSubtitleLang);
+                } else {
+                    statusDiv.innerHTML = `<div class="subtitle-status subtitle-status--missing">✗ ${data.error || 'Failed to download subtitles'}</div>`;
+                }
+            } catch (err) {
+                console.error('Failed to download subtitles:', err);
+                statusDiv.innerHTML = '<div class="subtitle-status subtitle-status--missing">✗ Failed to download subtitles</div>';
+            }
+        }
+
+        // Tab click handlers
+        document.querySelectorAll('.subtitle-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                setSubtitleLang(tab.dataset.lang);
+            });
+        });
+
+        // Close panel on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeSubtitlePanel();
+        });
+
+        async function syncPlaylist() {
+            const btn = document.getElementById('syncBtn');
+            btn.disabled = true;
+            btn.classList.add('syncing');
+
+            try {
+                const res = await fetch(`${API}/sync/refresh`, { method: 'POST' });
+                const data = await res.json();
+                updateSyncStatus(data);
+
+                // Reload videos from server with pagination reset
+                await fetchVideos(true);
+            } catch (err) {
+                console.error('Sync failed:', err);
+                alert('Sync failed. Check server logs.');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('syncing');
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                renderVideos();
+                userProfile.set('filters.searchQuery', e.target.value);
+            });
+
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    currentFilter = tab.dataset.filter;
+                    userProfile.set('filters.currentFilter', currentFilter);
+                    renderVideos();
+                });
+            });
+
+            document.getElementById('categorySelect').addEventListener('change', (e) => {
+                currentCategory = e.target.value;
+                userProfile.set('filters.currentCategory', currentCategory);
+                renderVideos();
+            });
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+                if (e.key === ' ' && currentVideoId) {
+                    e.preventDefault();
+                    const player = document.getElementById('player');
+                    player.paused ? player.play() : player.pause();
+                } else if (e.key === 'f' && currentVideoId) {
+                    toggleFullscreen();
+                } else if (e.key === 'Escape') {
+                    closePlayer();
+                }
+            });
+        }
+
+        function loadUserPreferences() {
+            const saved = localStorage.getItem('videoLibPrefs');
+            if (saved) {
+                const prefs = JSON.parse(saved);
+                if (prefs.filter) {
+                    currentFilter = prefs.filter;
+                    document.querySelectorAll('.filter-tab').forEach(t => {
+                        t.classList.toggle('active', t.dataset.filter === currentFilter);
+                    });
+                }
+            }
+        }
+
+        function saveUserPreferences() {
+            localStorage.setItem('videoLibPrefs', JSON.stringify({
+                filter: currentFilter
+            }));
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Health monitoring
+        let healthInterval = null;
+
+        async function fetchHealth() {
+            const dot = document.getElementById('healthDot');
+            try {
+                const res = await fetch(`${API}/health`);
+                const data = await res.json();
+
+                // Update indicator
+                dot.classList.remove('loading', 'error');
+
+                // Update panel
+                document.getElementById('healthStatus').textContent = data.status;
+                document.getElementById('healthUptime').textContent = data.uptime_formatted;
+                document.getElementById('healthActiveIPs').textContent = data.active_ips_count;
+                document.getElementById('healthRequests').textContent = data.total_requests;
+                document.getElementById('healthVideos').textContent = data.videos_count;
+                document.getElementById('healthDisk').textContent = `${data.disk_usage.used_gb} / ${data.disk_usage.total_gb} GB (${data.disk_usage.percent}%)`;
+                document.getElementById('healthVersion').textContent = data.server_version;
+            } catch (err) {
+                console.error('Health check failed:', err);
+                dot.classList.add('error');
+                dot.classList.remove('loading');
+            }
+        }
+
+        function toggleHealthPanel() {
+            const panel = document.getElementById('healthPanel');
+            panel.classList.toggle('visible');
+            if (panel.classList.contains('visible')) {
+                fetchHealth();
+            }
+        }
+
+        // Logs functions
+        let logsInterval = null;
+        let hasUnseenErrors = false;
+
+        function toggleLogsPanel() {
+            const panel = document.getElementById('logsPanel');
+            const isVisible = panel.classList.toggle('visible');
+            if (isVisible) {
+                refreshLogs();
+                // Auto-refresh logs every 5 seconds when panel is open
+                logsInterval = setInterval(refreshLogs, 5000);
+            } else {
+                if (logsInterval) {
+                    clearInterval(logsInterval);
+                    logsInterval = null;
+                }
+            }
+        }
+
+        async function refreshLogs() {
+            try {
+                const res = await fetch(`${API}/logs`);
+                const logs = await res.json();
+                renderLogs(logs);
+                updateLogsErrorIndicator(logs);
+            } catch (err) {
+                console.error('Failed to load logs:', err);
+                document.getElementById('logsContent').innerHTML =
+                    '<div class="log-empty">Failed to load logs</div>';
+            }
+        }
+
+        function renderLogs(logs) {
+            const content = document.getElementById('logsContent');
+            document.getElementById('logsCount').textContent = `${logs.length} entries`;
+
+            if (!logs || logs.length === 0) {
+                content.innerHTML = '<div class="log-empty">No sync logs yet. Start a sync to see logs here.</div>';
+                return;
+            }
+
+            content.innerHTML = logs.map(log => {
+                const time = formatLogTime(log.timestamp);
+                const details = log.details ? JSON.stringify(log.details, null, 2) : '';
+                const playlistInfo = log.playlist_name ?
+                    `<div class="log-playlist">📁 ${escapeHtml(log.playlist_name)}</div>` : '';
+                return `
+                    <div class="log-entry ${log.level}">
+                        <div class="log-time">${time}</div>
+                        ${playlistInfo}
+                        <div class="log-message">${escapeHtml(log.message)}</div>
+                        ${details ? `<div class="log-details">${escapeHtml(details)}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function formatLogTime(isoString) {
+            if (!isoString) return '';
+            const date = new Date(isoString);
+            const seconds = Math.floor((new Date() - date) / 1000);
+            if (seconds < 60) return 'Just now';
+            if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+            return date.toLocaleTimeString();
+        }
+
+        function updateLogsErrorIndicator(logs) {
+            const logsBtn = document.getElementById('logsBtn');
+            const hasErrors = logs.some(log => log.level === 'error');
+            if (hasErrors) {
+                logsBtn.classList.add('has-error');
+            } else {
+                logsBtn.classList.remove('has-error');
+            }
+        }
+
+        function startHealthPolling() {
+            // Initial fetch - don't block page load on error
+            fetchHealth().catch(() => {});
+            // Poll every 30 seconds
+            healthInterval = setInterval(() => {
+                fetchHealth().catch(() => {});
+            }, 30000);
+        }
+
+        // Close health panel when clicking outside
+        document.addEventListener('click', (e) => {
+            const panel = document.getElementById('healthPanel');
+            const indicator = document.getElementById('healthIndicator');
+            if (!panel || !indicator) return;
+            if (!panel.contains(e.target) && !indicator.contains(e.target)) {
+                panel.classList.remove('visible');
+            }
+        });
+
+        // Summary Modal Functions
+        let currentSummaryVideoId = null;
+        let currentSummaryVideoTitle = null;
+
+        function openSummaryModal(videoId, title = 'Video') {
+            currentSummaryVideoId = decodeURIComponent(videoId);
+            currentSummaryVideoTitle = decodeURIComponent(title);
+            const displayTitle = currentSummaryVideoTitle.substring(0, 50) + (currentSummaryVideoTitle.length > 50 ? '...' : '');
+            document.getElementById('summaryTitle').textContent = displayTitle;
+            document.getElementById('summaryContent').innerHTML = '';
+            document.getElementById('summaryOptions').style.display = 'flex';
+            document.getElementById('summaryActions').style.display = 'flex';
+            document.getElementById('summaryModal').classList.add('visible');
+
+            // Check if summary already exists
+            fetchCachedSummary();
+        }
+
+        function closeSummaryModal() {
+            document.getElementById('summaryModal').classList.remove('visible');
+            currentSummaryVideoId = null;
+            currentSummaryVideoTitle = null;
+        }
+
+        async function fetchCachedSummary() {
+            if (!currentSummaryVideoId) return;
+
+            try {
+                const res = await fetch(`${API}/summaries/${encodeURIComponent(currentSummaryVideoId)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.error) return;
+                    showSummaryResult(data);
+                }
+            } catch (err) {
+                console.error('Failed to fetch summary:', err);
+            }
+        }
+
+        async function generateSummaryForCurrentVideo() {
+            if (!currentSummaryVideoId) return;
+
+            const language = document.getElementById('summaryLanguage').value;
+            const detail = document.getElementById('summaryDetail').value;
+
+            const contentDiv = document.getElementById('summaryContent');
+            contentDiv.innerHTML = '<div class="summary-loading">Generating summary... This may take a moment.</div>';
+            document.getElementById('summaryOptions').style.display = 'none';
+            document.getElementById('summaryActions').style.display = 'none';
+
+            try {
+                const res = await fetch(`${API}/summaries/${encodeURIComponent(currentSummaryVideoId)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ language, detail })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    showSummaryResult(data);
+                } else {
+                    showSummaryError(data);
+                }
+            } catch (err) {
+                showSummaryError({ error: 'Network error', message: err.message });
+            }
+        }
+
+        function showSummaryResult(data) {
+            const contentDiv = document.getElementById('summaryContent');
+            const metaHtml = `
+                <div class="summary-meta">
+                    Generated ${data.detail === 'brief' ? 'Brief' : 'Detailed'} summary in ${data.language === 'en' ? 'English' : 'Polish'}
+                    • ${data.word_count} words
+                    • ${new Date(data.generated_at).toLocaleString()}
+                </div>
+            `;
+
+            contentDiv.innerHTML = `
+                <div class="summary-text">${escapeHtml(data.summary)}</div>
+                ${metaHtml}
+                <div class="summary-actions" style="margin-top: 15px; margin-bottom: 0;">
+                    <button class="btn" onclick="generateSummaryForCurrentVideo()">Regenerate</button>
+                    <button class="btn" onclick="closeSummaryModal()">Close</button>
+                </div>
+            `;
+        }
+
+        function showSummaryError(data) {
+            const contentDiv = document.getElementById('summaryContent');
+
+            // Domyślna wiadomość
+            let message = data.errorMessage || data.message || 'Wystąpił nieznany błąd.';
+            let actionButton = '';
+
+            // Specyficzne działania dla różnych kodów błędów
+            if (data.errorCode === 'MISSING_SUBTITLES') {
+                message = 'Nie można wygenerować podsumowania bez napisów.';
+                actionButton = `<button class="btn" onclick="downloadSubtitlesAndRetry('${currentSummaryVideoId}')">Download subtitles</button>`;
+            } else if (data.action_required === 'sync_subtitles') {
+                message += '<br><br><strong>Uwaga:</strong> Uruchom "Sync Playlist", aby pobrać napisy z YouTube.';
+            }
+
+            contentDiv.innerHTML = `
+                <div class="summary-error">
+                    <strong>${escapeHtml(data.error || 'Błąd')}</strong><br>
+                    ${message}
+                </div>
+                <div class="summary-actions" style="margin-top: 15px; margin-bottom: 0;">
+                    ${actionButton}
+                    <button class="btn" onclick="closeSummaryModal()">Close</button>
+                </div>
+            `;
+        }
+
+        /**
+         * Pobiera napisy i ponawia próbę generowania podsumowania.
+         *
+         * @param {string} videoId - ID wideo
+         */
+        async function downloadSubtitlesAndRetry(videoId) {
+            const contentDiv = document.getElementById('summaryContent');
+            contentDiv.innerHTML = '<div class="summary-loading">Downloading subtitles... This may take a moment.</div>';
+
+            try {
+                const encodedId = encodeURIComponent(videoId);
+                const res = await fetch(`/api/subtitles/${encodedId}/download/auto`, {
+                    method: 'POST'
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    // Napisy pobrane - spróbuj wygenerować podsumowanie
+                    contentDiv.innerHTML = '<div class="summary-loading">Subtitles downloaded! Generating summary...</div>';
+                    await generateSummaryForCurrentVideo();
+                } else {
+                    showSummaryError(data);
+                }
+            } catch (err) {
+                showSummaryError({ error: 'Network error', errorMessage: 'Nie udało się pobrać napisów.' });
+            }
+        }
+
+        // Close modal on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSummaryModal();
+                closeChannelBrowser();
+            }
+        });
+
+        // ==================== CHANNEL BROWSER ====================
+        let channelVideos = [];
+        let selectedChannelVideos = new Set();
+
+        function toggleChannelBrowser() {
+            const panel = document.getElementById('channelBrowser');
+            panel.classList.toggle('visible');
+            if (!panel.classList.contains('visible')) {
+                closeChannelBrowser();
+            }
+        }
+
+        function closeChannelBrowser() {
+            document.getElementById('channelBrowser').classList.remove('visible');
+            channelVideos = [];
+            selectedChannelVideos.clear();
+        }
+
+        async function fetchChannelVideos() {
+            const urlInput = document.getElementById('channelUrl');
+            const url = urlInput.value.trim();
+            const content = document.getElementById('channelBrowserContent');
+
+            if (!url) {
+                content.innerHTML = '<div class="channel-error">Please enter a YouTube URL</div>';
+                return;
+            }
+
+            content.innerHTML = '<div class="channel-loading">Fetching videos...</div>';
+
+            try {
+                const res = await fetch(`${API}/channel/fetch?url=${encodeURIComponent(url)}&limit=50`);
+                const data = await res.json();
+
+                if (data.error) {
+                    content.innerHTML = `<div class="channel-error"><strong>Error:</strong> ${escapeHtml(data.error)}${data.details ? '<br>' + escapeHtml(data.details) : ''}</div>`;
+                    return;
+                }
+
+                channelVideos = data.videos || [];
+                renderChannelVideos();
+            } catch (err) {
+                content.innerHTML = `<div class="channel-error"><strong>Error:</strong> ${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        function renderChannelVideos() {
+            const content = document.getElementById('channelBrowserContent');
+
+            if (channelVideos.length === 0) {
+                content.innerHTML = '<div class="channel-empty">No videos found. Try a different URL.</div>';
+                return;
+            }
+
+            content.innerHTML = `
+                <div class="channel-video-list">
+                    ${channelVideos.map(v => `
+                        <div class="channel-video-item" data-id="${escapeHtml(v.id)}" onclick="toggleChannelVideo('${escapeHtml(v.id)}')">
+                            <div class="channel-video-checkbox">
+                                <input type="checkbox" id="ch_${escapeHtml(v.id)}" value="${escapeHtml(v.id)}">
+                            </div>
+                            <img class="channel-video-thumb" src="${escapeHtml(v.thumbnail)}" alt="" onerror="this.style.display='none'">
+                            <div class="channel-video-info">
+                                <div class="channel-video-title">${escapeHtml(v.title)}</div>
+                                <div class="channel-video-meta">${escapeHtml(v.duration_formatted || 'N/A')} • <a href="${escapeHtml(v.url)}" target="_blank" onclick="event.stopPropagation()">View on YouTube</a></div>
+                                <div class="channel-video-desc">${escapeHtml(v.description || '')}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function toggleChannelVideo(videoId) {
+            const checkbox = document.getElementById(`ch_${videoId}`);
+            const item = document.querySelector(`.channel-video-item[data-id="${CSS.escape(videoId)}"]`);
+
+            if (checkbox.checked) {
+                checkbox.checked = false;
+                selectedChannelVideos.delete(videoId);
+                item?.classList.remove('selected');
+            } else {
+                checkbox.checked = true;
+                selectedChannelVideos.add(videoId);
+                item?.classList.add('selected');
+            }
+
+            updateChannelSelectedCount();
+        }
+
+        // Sync checkbox state with Set
+        document.addEventListener('change', (e) => {
+            if (e.target.id && e.target.id.startsWith('ch_')) {
+                const videoId = e.target.value;
+                const item = document.querySelector(`.channel-video-item[data-id="${CSS.escape(videoId)}"]`);
+
+                if (e.target.checked) {
+                    selectedChannelVideos.add(videoId);
+                    item?.classList.add('selected');
+                } else {
+                    selectedChannelVideos.delete(videoId);
+                    item?.classList.remove('selected');
+                }
+
+                updateChannelSelectedCount();
+            }
+        });
+
+        function updateChannelSelectedCount() {
+            document.getElementById('channelSelectedCount').textContent =
+                `${selectedChannelVideos.size} selected`;
+        }
+
+        async function downloadSelectedVideos() {
+            const selected = Array.from(selectedChannelVideos);
+            if (selected.length === 0) {
+                alert('Please select at least one video to download.');
+                return;
+            }
+
+            const location = document.getElementById('downloadLocation').value;
+
+            try {
+                const res = await fetch(`${API}/channel/download`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ video_ids: selected, location })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    alert(`${data.message}`);
+                    // Close and refresh main video list
+                    closeChannelBrowser();
+                    await fetchVideos(true);
+                } else {
+                    alert(`Error: ${data.error || data.message}`);
+                }
+            } catch (err) {
+                alert(`Network error: ${err.message}`);
+            }
+        }
+
+        async function summarizeSelectedVideos() {
+            const selected = Array.from(selectedChannelVideos);
+            if (selected.length === 0) {
+                alert('Please select at least one video to summarize.');
+                return;
+            }
+
+            const content = document.getElementById('channelBrowserContent');
+            content.innerHTML = '<div class="channel-loading">Generating summaries. This may take a while...</div>';
+
+            try {
+                const res = await fetch(`${API}/channel/summarize`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        video_ids: selected,
+                        language: 'en',
+                        detail: 'brief'
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    renderSummariesResults(data.results);
+                } else {
+                    content.innerHTML = `<div class="channel-error">Error: ${escapeHtml(data.error || 'Unknown error')}</div>`;
+                }
+            } catch (err) {
+                content.innerHTML = `<div class="channel-error">Network error: ${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        function renderSummariesResults(results) {
+            const content = document.getElementById('channelBrowserContent');
+
+            content.innerHTML = `
+                <div class="batch-summary-panel">
+                    <h3>Summary Results</h3>
+                    ${results.map(r => `
+                        <div class="batch-summary-item ${r.error ? 'error' : ''}">
+                            <strong>${escapeHtml(r.video_id)}</strong>
+                            ${r.summary ? `
+                                <div class="summary-text">${escapeHtml(r.summary.summary || '')}</div>
+                                ${r.summary.cached ? '<small><em>(cached)</em></small>' : '<small><em>(newly generated)</em></small>'}
+                            ` : ''}
+                            ${r.error ? `<div style="color: #ff6b6b">${escapeHtml(r.error)}${r.message ? ': ' + escapeHtml(r.message) : ''}</div>` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ==================== PLAYLIST MANAGEMENT ====================
+
+        let playlists = [];
+        let currentEditingPlaylistId = null;
+
+        async function loadPlaylists() {
+            try {
+                const res = await fetch(`${API}/playlists`);
+                const data = await res.json();
+                playlists = data.playlists || [];
+                renderPlaylistsList();
+            } catch (err) {
+                console.error('Failed to load playlists:', err);
+                document.getElementById('playlistsList').innerHTML =
+                    '<div class="playlists-loading">Failed to load playlists</div>';
+            }
+        }
+
+        function renderPlaylistsList() {
+            const container = document.getElementById('playlistsList');
+
+            if (!playlists || playlists.length === 0) {
+                container.innerHTML = '<div class="playlists-loading">No playlists yet. Add one above.</div>';
+                return;
+            }
+
+            container.innerHTML = playlists.map(p => {
+                // Use health_status if available, otherwise fall back to sync_status
+                const healthStatus = p.health_status || p.sync_status || 'unknown';
+                const isSyncing = p.is_syncing || false;
+
+                // Status icon based on health_status
+                let statusIcon = '⏸️';
+                if (isSyncing) {
+                    statusIcon = '🔄';
+                } else if (healthStatus === 'completed' || healthStatus === 'ok') {
+                    statusIcon = '';
+                } else if (healthStatus === 'failed') {
+                    statusIcon = '❌';
+                } else if (healthStatus === 'deleted') {
+                    statusIcon = '';  // Will use CSS ::before
+                } else if (healthStatus === 'private') {
+                    statusIcon = '';  // Will use CSS ::before
+                }
+
+                const lastSyncText = p.last_synced ? formatTimeAgo(new Date(p.last_synced)) : 'Never';
+                const healthCheckText = p.last_health_check ? formatTimeAgo(new Date(p.last_health_check)) : 'Never';
+
+                return `
+                    <div class="playlist-item" data-id="${escapeHtml(p.id)}">
+                        <div class="playlist-info">
+                            <div class="playlist-name">
+                                ${escapeHtml(p.name)}
+                                <span class="playlist-sync-status playlist-sync-status--${healthStatus}">
+                                    ${statusIcon}
+                                </span>
+                            </div>
+                            <div class="playlist-meta">
+                                Sync: ${lastSyncText} •
+                                <span title="Last health check">Health: ${healthCheckText}</span> •
+                                Location: ${escapeHtml(p.location)} •
+                                Limit: ${p.limit}
+                                ${p.health_error ? `<br><small style="color:var(--color-danger)">${escapeHtml(p.health_error)}</small>` : ''}
+                            </div>
+                        </div>
+                        <div class="playlist-actions">
+                            <button class="btn btn-secondary" onclick="validatePlaylist('${escapeHtml(p.id)}')"
+                                    ${isSyncing ? 'disabled' : ''} title="Check if playlist is accessible">
+                                ✓ Validate
+                            </button>
+                            <button class="btn" onclick="syncPlaylistById('${escapeHtml(p.id)}')"
+                                    ${isSyncing ? 'disabled' : ''}>
+                                Sync
+                            </button>
+                            <button class="btn" onclick="editPlaylist('${escapeHtml(p.id)}')">
+                                Edit
+                            </button>
+                            <button class="btn btn-danger" onclick="confirmDeletePlaylist('${escapeHtml(p.id)}')">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function checkCookiesStatus() {
+            const statusEl = document.getElementById('cookiesStatus');
+            if (!statusEl) return;
+
+            statusEl.className = 'status-badge checking';
+            statusEl.textContent = 'Checking...';
+
+            try {
+                const res = await fetch(`${API}/health`);
+                const data = await res.json();
+
+                // Check if cookies file exists (server will tell us)
+                if (data.cookies_exists === true) {
+                    statusEl.className = 'status-badge ok';
+                    statusEl.textContent = '✓ Cookies configured';
+                } else {
+                    statusEl.className = 'status-badge missing';
+                    statusEl.textContent = '✗ No cookies (public videos only)';
+                }
+            } catch (err) {
+                statusEl.className = 'status-badge missing';
+                statusEl.textContent = '? Unable to check';
+            }
+        }
+
+        function showAddPlaylistForm() {
+            currentEditingPlaylistId = null;
+            document.getElementById('playlistModalTitle').textContent = 'Add Playlist';
+            document.getElementById('playlistForm').reset();
+            document.getElementById('playlistModal').classList.add('visible');
+        }
+
+        function editPlaylist(playlistId) {
+            const playlist = playlists.find(p => p.id === playlistId);
+            if (!playlist) return;
+
+            currentEditingPlaylistId = playlistId;
+            document.getElementById('playlistModalTitle').textContent = 'Edit Playlist';
+            document.getElementById('playlistEditId').value = playlistId;
+            document.getElementById('playlistName').value = playlist.name;
+            document.getElementById('playlistUrl').value = playlist.url;
+            document.getElementById('playlistLocation').value = playlist.location;
+            document.getElementById('playlistLimit').value = playlist.limit;
+            document.getElementById('playlistSummaryLang').value = playlist.summary_language || '';
+            document.getElementById('playlistSummaryDetail').value = playlist.summary_detail || '';
+            document.getElementById('playlistModal').classList.add('visible');
+        }
+
+        async function savePlaylist(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('playlistEditId').value;
+            const data = {
+                name: document.getElementById('playlistName').value,
+                url: document.getElementById('playlistUrl').value,
+                location: document.getElementById('playlistLocation').value,
+                limit: parseInt(document.getElementById('playlistLimit').value),
+                summary_language: document.getElementById('playlistSummaryLang').value || null,
+                summary_detail: document.getElementById('playlistSummaryDetail').value || null
+            };
+
+            try {
+                const res = id
+                    ? await fetch(`${API}/playlists/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    })
+                    : await fetch(`${API}/playlists`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+
+                if (res.ok) {
+                    await loadPlaylists();
+                    closePlaylistModal();
+                } else {
+                    const result = await res.json();
+                    alert(result.error || 'Failed to save playlist');
+                }
+            } catch (err) {
+                console.error('Failed to save playlist:', err);
+                alert('Failed to save playlist');
+            }
+        }
+
+        function closePlaylistModal() {
+            document.getElementById('playlistModal').classList.remove('visible');
+            currentEditingPlaylistId = null;
+        }
+
+        async function syncPlaylistById(playlistId) {
+            const playlist = playlists.find(p => p.id === playlistId);
+            if (!playlist) return;
+
+            if (!confirm(`Start sync for "${playlist.name}"?`)) return;
+
+            try {
+                const res = await fetch(`${API}/playlists/${playlistId}/sync`, { method: 'POST' });
+                const data = await res.json();
+
+                if (res.ok) {
+                    await loadPlaylists();
+                    setTimeout(() => fetchVideos(true), 5000);
+                } else {
+                    alert(data.message || 'Sync failed');
+                }
+            } catch (err) {
+                console.error('Sync failed:', err);
+                alert('Sync failed');
+            }
+        }
+
+        function confirmDeletePlaylist(playlistId) {
+            const playlist = playlists.find(p => p.id === playlistId);
+            if (!playlist) return;
+
+            if (confirm(`Delete playlist "${playlist.name}"?\n\nThis will NOT delete any downloaded videos.`)) {
+                deletePlaylist(playlistId);
+            }
+        }
+
+        async function validatePlaylist(playlistId) {
+            try {
+                // Find button to update its text temporarily
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Checking...';
+
+                const res = await fetch(`${API}/playlists/${playlistId}/validate`, { method: 'POST' });
+                const data = await res.json();
+
+                if (data.health && data.health.status === 'ok') {
+                    alert(`✓ Playlist "${data.playlist_name}" is accessible and ready to sync!`);
+                } else if (data.health && data.health.status === 'deleted') {
+                    if (confirm(`⚠️ Playlist "${data.playlist_name}" has been deleted or is not found.\n\nRemove it from library?`)) {
+                        await deletePlaylist(playlistId);
+                        return;
+                    }
+                } else if (data.health && data.health.status === 'private') {
+                    alert(`🔒 Playlist "${data.playlist_name}" is private or restricted.\n\nError: ${data.health.error || 'Authentication required'}\n\nTry uploading YouTube cookies in Settings.`);
+                } else {
+                    const error = data.health ? data.health.error : 'Unknown error';
+                    alert(`⏳ Playlist "${data.playlist_name}" is currently unavailable.\n\nError: ${error}\n\nTry again later.`);
+                }
+
+                // Reload playlists to show updated health status
+                await loadPlaylists();
+            } catch (err) {
+                console.error('Failed to validate playlist:', err);
+                alert('Validation failed: ' + err.message);
+            }
+        }
+
+        async function deletePlaylist(playlistId) {
+            try {
+                const res = await fetch(`${API}/playlists/${playlistId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    await loadPlaylists();
+                } else {
+                    const data = await res.json();
+                    alert(data.error || 'Failed to delete playlist');
+                }
+            } catch (err) {
+                console.error('Failed to delete playlist:', err);
+                alert('Failed to delete playlist');
+            }
+        }
+
+        // ==================== SETTINGS MODAL ====================
+
+        function toggleSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.toggle('visible');
+            if (modal.classList.contains('visible')) {
+                loadSettingsValues();
+                loadPlaylists();  // Load playlists when settings modal opens
+                checkCookiesStatus();  // Check cookies status
+            }
+        }
+
+        function loadSettingsValues() {
+            // Load saved values into settings modal
+            document.getElementById('settingCardSize').value = userProfile.get('view.cardSize', 'medium');
+            document.getElementById('settingViewMode').value = userProfile.get('view.viewMode', 'grid');
+            document.getElementById('settingShowWatched').checked = userProfile.get('view.showWatched', true);
+            document.getElementById('settingThumbnailMode').value = userProfile.get('view.thumbnailMode', 'full');
+            document.getElementById('settingDefaultLocation').value = userProfile.get('channelBrowser.defaultLocation', 'auto');
+            document.getElementById('settingFetchLimit').value = userProfile.get('channelBrowser.defaultLimit', 50);
+            document.getElementById('settingSummaryLang').value = userProfile.get('summaries.defaultLanguage', 'en');
+            document.getElementById('settingSummaryDetail').value = userProfile.get('summaries.defaultDetail', 'brief');
+        }
+
+        function applyThumbnailMode() {
+            // Re-render all cards with new thumbnail mode
+            const grid = document.getElementById('videoGrid');
+            grid.innerHTML = '';
+            allVideos.forEach(v => renderVideoCard(v));
+        }
+
+        function applyCardSize() {
+            const size = userProfile.get('view.cardSize', 'medium');
+            const grid = document.getElementById('videoGrid');
+            grid.dataset.cardSize = size;
+        }
+
+        function applyViewMode() {
+            const mode = userProfile.get('view.viewMode', 'grid');
+            const grid = document.getElementById('videoGrid');
+            grid.dataset.viewMode = mode;
+        }
+
+        function resetSettings() {
+            if (confirm('Are you sure you want to reset all settings to defaults?')) {
+                userProfile.reset();
+                loadSettingsValues();
+                alert('Settings reset to defaults.');
+            }
+        }
+
+        // Close settings modal on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('settingsModal');
+                if (modal && modal.classList.contains('visible')) {
+                    toggleSettingsModal();
+                }
+            }
+        });
+
+        // Initialize
+        init();
+        startHealthPolling();
+    </script>
+</body>
+</html>
