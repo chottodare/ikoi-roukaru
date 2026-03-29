@@ -1604,6 +1604,63 @@ body {
     color: var(--color-text-muted, #888);
     margin-bottom: 12px;
 }
+/* --- Footer --- */
+.footer {
+  background: var(--color-bg-elevated);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-6);
+  margin-top: auto;
+}
+.footer-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.footer-left, .footer-center, .footer-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.footer-title {
+  font-weight: 600;
+  font-size: var(--font-size-base);
+}
+.footer-version {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  background: var(--color-bg-card);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.footer-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  font-size: var(--font-size-sm);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 6px;
+  transition: all var(--transition-fast);
+}
+.footer-link:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-primary-hover);
+}
+.footer-item {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+@media (max-width: 600px) {
+  .footer { padding: var(--space-3) var(--space-4); }
+  .footer-content { flex-direction: column; text-align: center; }
+  .footer-left, .footer-center, .footer-right { flex-direction: column; gap: var(--space-2); }
+}
+
 
     </style>
 </head>
@@ -4252,6 +4309,18 @@ body {
         // Initialize
         init();
         startHealthPolling();
-    </script>
-</body>
+    </script>    <!-- Global Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-left">
+                <span class="footer-title">Ikoi Rōkaru</span>
+                <span class="footer-version">v2.0.0</span>
+            </div>
+            <div class="footer-center">
+                <a href="https://github.com/chottodare/ikoi-roukaru" target="_blank" rel="noopener noreferrer" class="footer-link">
+                    Kod źródłowy na GitHub
+                </a>
+            </div>
+        </div>
+    </footer>
 </html>

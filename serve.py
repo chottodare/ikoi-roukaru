@@ -90,6 +90,82 @@ ACTIVE_PLAYLOCK_FILE = VIDEOS_DIR / '.active_sync_playlist.txt'
 # Export from browser: Use extension "Get cookies.txt LOCALLY" or similar
 COOKIES_FILE = VIDEOS_DIR / 'cookies-yt.txt'
 
+def validate_cookies_format(cookies_path: Path) -> dict:
+    """
+    Validate cookies file format before passing to yt-dlp.
+
+    Returns:
+        dict with keys:
+        - valid: bool
+        - format: str | None - 'netscape', 'json', 'unknown'
+        - error: str | None
+        - line_count: int
+    """
+    if not cookies_path.exists():
+        return {
+            'valid': False,
+            'format': None,
+            'error': 'Cookies file not found',
+            'line_count': 0
+        }
+
+    try:
+        content = cookies_path.read_text(encoding='utf-8', errors='ignore')
+        lines = content.strip().split('\n')
+        line_count = len(lines)
+
+        if line_count == 0:
+            return {
+                'valid': False,
+                'format': 'empty',
+                'error': 'Cookies file is empty',
+                'line_count': 0
+            }
+
+        # Check for Netscape format (starts with headers)
+        first_line = lines[0].strip()
+        if first_line.startswith('#') or ('\t' in lines[1] if len(lines) > 1 else False):
+            # Netscape format has tab-separated values
+            # Header line: # Netscape HTTP Cookie File
+            if '# Netscape' in first_line or '# HTTP Cookie File' in first_line:
+                return {
+                    'valid': True,
+                    'format': 'netscape',
+                    'error': None,
+                    'line_count': line_count
+                }
+
+        # Check for JSON format
+        content_stripped = content.strip()
+        if content_stripped.startswith('{') and content_stripped.endswith('}'):
+            try:
+                json.loads(content)
+                return {
+                    'valid': False,
+                    'format': 'json',
+                    'error': 'Cookies file is in JSON format. yt-dlp requires Netscape format.',
+                    'line_count': line_count,
+                    'hint': 'Export cookies using "Get cookies.txt LOCALLY" extension in Netscape format.'
+                }
+            except json.JSONDecodeError:
+                pass
+
+        # Unknown format
+        return {
+            'valid': False,
+            'format': 'unknown',
+            'error': 'Cookies file format not recognized. Must be Netscape format.',
+            'line_count': line_count
+        }
+
+    except Exception as e:
+        return {
+            'valid': False,
+            'format': None,
+            'error': f'Error reading cookies file: {str(e)}',
+            'line_count': 0
+        }
+
 # Video metadata cache (in-memory)
 VIDEO_CACHE = {}
 VIDEO_CACHE_LOCK = threading.Lock()
@@ -321,6 +397,9 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
         elif path == '/api/settings':
             # Get user settings
             self.api_get_settings()
+        elif path == '/api/locations/status':
+            # Get status of all download locations
+            self.api_locations_status()
         elif path == '/api/playlists':
             # Get all playlists
             self.api_playlists_get()
@@ -376,6 +455,15 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
         elif path == '/api/settings':
             # Save user settings
             self.api_save_settings()
+        elif path == '/api/cookies/validate':
+            # Validate cookies file format
+            self.api_cookies_validate()
+        elif path.startswith('/api/cookies/clear'):
+            # Clear or delete cookies file
+            self.api_cookies_clear()
+        elif path.startswith('/api/cookies/upload'):
+            # Upload new cookies file
+            self.api_cookies_upload()
         elif path == '/api/playlists':
             # Create new playlist
             self.api_playlists_create()
@@ -742,11 +830,16 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
             'videos_count': len(videos),
             'total_size_gb': round(total_size, 2),
             'sync_status': sync,
-            'server_version': SERVER_VERSION,
-            'download_locations': disk_usages,
-            'total_locations': len(self.path_resolver.locations),
-            'cookies_exists': cookies_exists
+            'disk_usages': disk_usages,
+            'cookies_exists': cookies_exists,
+            'server_name': 'Ikoi Rōkaru',
+            'server_version': SERVER_VERSION
         })
+
+    def api_locations_status(self):
+        """GET /api/locations/status - Get status of all download locations"""
+        status = self.path_resolver.get_locations_status()
+        self.send_json({'locations': status, 'total': len(status)})
 
     def api_get_watch_video(self, video_id):
         """Return watch history for a specific video"""
@@ -950,16 +1043,21 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
         sync_info = self.load_sync_info()
 
         # Use PathResolver to select download location based on disk space
-        download_location = self.path_resolver.select_download_location()
+        download_location, location_error = self.path_resolver.select_download_location()
 
         if not download_location:
+            # Detailed error message based on actual problem
+            error_details = location_error.get('checked_locations', [])
+            primary_error = location_error.get('suggestion', 'Check storage configuration')
+
             self.add_sync_log('error', 'No suitable download location', {
-                'message': 'All locations have less than 10GB free space',
-                'locations': self.path_resolver.get_disk_usage_all()
+                'message': primary_error,
+                'details': error_details
             })
             with SYNC_LOCK:
                 sync_info['sync_status'] = 'failed'
-                sync_info['sync_error'] = 'No location with sufficient disk space'
+                sync_info['sync_error'] = primary_error
+                sync_info['location_error_details'] = error_details
                 self.save_sync_info(sync_info)
             return
 
@@ -1005,8 +1103,10 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
             # Main yt-dlp download command
             cmd = [
                 'yt-dlp',
+                # Force YouTube to use Android client (avoid SABR streaming)
+                '--extractor-args', 'youtube:player_client=android,web',
                 # Format selector: prefer 1080p or lower to avoid SABR streaming issues
-                '-f', 'bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
+                '-f', 'bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best',
                 '-o', str(download_location / '%(title)s.%(ext)s'),  # Use selected download location
                 '--write-subs',
                 '--sub-langs', 'en',
@@ -2058,6 +2158,71 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
         # Run validation
         health = self.validate_playlist_url(playlist['url'])
 
+    def api_cookies_validate(self):
+        """GET /api/cookies/validate - Validate cookies file format"""
+        result = validate_cookies_format(COOKIES_FILE)
+        self.send_json(result)
+
+    def api_cookies_clear(self):
+        """POST /api/cookies/clear - Clear or delete cookies file"""
+        if COOKIES_FILE.exists():
+            # Backup before deleting
+            backup_path = COOKIES_FILE.with_suffix('.txt.backup')
+            shutil.copy(COOKIES_FILE, backup_path)
+            COOKIES_FILE.unlink()
+            logger.info(f"Cookies file cleared. Backup saved to {backup_path}")
+            self.send_json({
+                'status': 'cleared',
+                'backup': str(backup_path)
+            })
+        else:
+            self.send_json({
+                'status': 'no_file',
+                'message': 'No cookies file found'
+            })
+
+    def api_cookies_upload(self):
+        """POST /api/cookies/upload - Upload new cookies file"""
+        content_length = int(self.headers.get('Content-Length', 0))
+
+        if content_length > 1024 * 1024:  # 1MB limit
+            self.send_json({'error': 'File too large (max 1MB)'}, status=400)
+            return
+
+        post_data = self.rfile.read(content_length)
+
+        # Validate format before saving
+        import tempfile
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False) as tmp:
+            tmp.write(post_data.decode('utf-8', errors='ignore'))
+            tmp_path = Path(tmp.name)
+
+        validation = validate_cookies_format(tmp_path)
+
+        if not validation['valid']:
+            tmp_path.unlink()
+            self.send_json({
+                'error': 'Invalid cookies format',
+                'details': validation['error'],
+                'format_detected': validation['format']
+            }, status=400)
+            return
+
+        # Backup existing and save new
+        if COOKIES_FILE.exists():
+            backup_path = COOKIES_FILE.with_suffix('.txt.backup')
+            shutil.copy(COOKIES_FILE, backup_path)
+
+        shutil.copy(tmp_path, COOKIES_FILE)
+        tmp_path.unlink()
+
+        logger.info(f"Cookies file uploaded successfully ({validation['line_count']} lines)")
+        self.send_json({
+            'status': 'uploaded',
+            'line_count': validation['line_count'],
+            'backup': str(backup_path) if COOKIES_FILE.exists() else None
+        })
+
         # Update playlist health status
         for i, p in enumerate(playlists):
             if p['id'] == playlist_id:
@@ -2084,22 +2249,36 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
 
         # Use playlist's location setting
         location_id = playlist.get('location', 'auto')
+        download_location = None
+        location_error = None
+
         if location_id == 'auto':
-            download_location = self.path_resolver.select_download_location()
+            download_location, location_error = self.path_resolver.select_download_location()
         else:
             # Map location string to actual location
-            download_location = self.path_resolver.select_download_location()
             # Try to get specific location by ID
             for loc in sync_info.get('download_locations', []):
                 if loc.get('id') == location_id and loc.get('enabled', True):
                     download_location = Path(loc['path'])
                     break
 
+            # Validate the specific location
+            if download_location and not download_location.exists():
+                download_location = None
+                location_error = {
+                    'message': f'Selected location "{loc["path"]}" does not exist',
+                    'suggestion': 'Create the directory or check path configuration'
+                }
+
         if not download_location:
+            # Use error from tuple if available, otherwise generic error
+            error_msg = location_error.get('message', 'No suitable download location') if location_error else 'No suitable download location'
+            error_details = location_error.get('details', {'message': error_msg}) if location_error else {'message': error_msg}
+
             self.add_sync_log(
                 'error',
                 f'No suitable download location for "{playlist["name"]}"',
-                {'message': 'All locations have less than 10GB free space'},
+                error_details,
                 playlist_id=playlist['id'],
                 playlist_name=playlist['name']
             )
@@ -2130,6 +2309,8 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
         # Build command with optional cookies
         cmd = [
             'yt-dlp',
+            # Force YouTube to use Android client (avoid SABR streaming)
+            '--extractor-args', 'youtube:player_client=android,web',
             # Format selector: prefer 1080p or lower, handle SABR streaming
             '-f', 'bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
             '-o', str(download_location / '%(title)s.%(ext)s'),
@@ -2255,7 +2436,7 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
                 cmd = [
                     'yt-dlp',
                     # Format selector: prefer 1080p or lower, handle SABR streaming
-                    '-f', 'bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
+                    '-f', 'bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best',
                     '-o', str(download_path / '%(title)s.%(ext)s'),
                     '--write-subs',
                     '--sub-langs', 'en',
@@ -2274,6 +2455,28 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
                 cmd.append(url)
 
                 result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+
+                # Fallback for SABR streaming / 403 errors - try with Android client
+                if result.returncode != 0 and b'SABR' in result.stderr or b'403' in result.stderr:
+                    logger.info(f"SABR/403 detected for {video_id}, retrying with Android client...")
+                    cmd_android = [
+                        'yt-dlp',
+                        '--extractor-args', 'youtube:player_client=android',
+                        '-f', 'best[height<=720]/best',  # Android client works better with unified format
+                        '-o', str(download_path / '%(title)s.%(ext)s'),
+                        '--write-subs',
+                        '--sub-langs', 'en',
+                        '--write-thumbnail',
+                        '--convert-thumbnails', 'jpg',
+                        '--download-archive', str(archive_file),
+                        '--ignore-errors',
+                        '--newline',
+                    ]
+                    if COOKIES_FILE.exists():
+                        cmd_android.append('--cookies')
+                        cmd_android.append(str(COOKIES_FILE))
+                    cmd_android.append(url)
+                    result = subprocess.run(cmd_android, capture_output=True, text=True, timeout=600)
 
                 if result.returncode == 0:
                     # Save YouTube ID for future subtitle downloads

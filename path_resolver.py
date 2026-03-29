@@ -124,41 +124,158 @@ class PathResolver:
             return self.locations[0].path_obj
         return None
 
-    def select_download_location(self) -> Optional[Path]:
+    def select_download_location(self) -> tuple[Optional[Path], Optional[dict]]:
         """
-        Select the best location for a new download based on disk space.
+        Select best location for a new download based on disk space.
 
-        Selection Logic:
-        1. Check primary location - use if >= MIN_FREE_GB free
-        2. Check secondary locations - use first with >= MIN_FREE_GB free
-        3. Return None if no location has sufficient space
+        Returns:
+        - (Path, None) - success: selected location
+        - (None, dict) - failure: health report with error details
         """
+        all_errors = []
+
         for loc in sorted(self.locations, key=lambda l: l.priority):
             if not loc.enabled:
                 continue
 
-            loc_path = loc.path_obj
+            health = self.check_location_health(loc)
 
-            # Ensure location is accessible
-            if not loc_path.exists():
-                if not self._mount_location(loc):
-                    logger.warning(f"Location '{loc.name}' not accessible")
-                    continue
-
-            # Check disk space
-            try:
-                disk_usage = shutil.disk_usage(loc_path)
-                free_gb = disk_usage.free / (1024**3)
-
-                if free_gb >= self.MIN_FREE_GB:
-                    logger.info(f"Selected location '{loc.name}' with {free_gb:.1f}GB free")
-                    return loc_path
-            except Exception as e:
-                logger.warning(f"Cannot check disk space for {loc.path}: {e}")
+            # Log for debugging
+            if health['error_type']:
+                all_errors.append({
+                    'name': loc.name,
+                    'id': loc.id,
+                    'path': loc.path,
+                    **health
+                })
+                logger.warning(f"Location '{loc.name}' unavailable: {health['error_message']}")
                 continue
 
-        logger.error("No location with sufficient disk space (>=10GB)")
-        return None
+            # Location is healthy and has space
+            if health['accessible'] and health['free_gb'] >= loc.min_free_gb:
+                logger.info(f"Selected location '{loc.name}' with {health['free_gb']:.1f}GB free")
+                return loc.path_obj, None
+
+        # All locations failed - return detailed error
+        error_report = {
+            'message': 'No suitable download location available',
+            'checked_locations': all_errors,
+            'suggestion': self._get_location_error_suggestion(all_errors)
+        }
+
+        logger.error(f"No suitable location: {error_report}")
+        return None, error_report
+
+    def _get_location_error_suggestion(self, errors: list) -> str:
+        """Generate helpful suggestion based on all location errors"""
+        error_types = [e['error_type'] for e in errors]
+
+        if 'not_mounted' in error_types:
+            return "Mount required device using 'mount <device> <mount_point>' or enable auto_mount in settings."
+        if 'not_found' in error_types:
+            return "Create required directories or check if paths are correct in sync_info.json."
+        if 'no_space' in error_types:
+            return "Free up disk space or add a new storage location."
+        if 'permission_denied' in error_types:
+            return "Fix file permissions for storage directories."
+
+        return "Check storage configuration and system status."
+
+    def check_location_health(self, location: LocationConfig) -> dict:
+        """
+        Perform detailed health check on a single location.
+
+        Returns dict with:
+        - exists: bool - path exists
+        - accessible: bool - path is readable/writable
+        - free_gb: float - free disk space in GB
+        - error_type: str | None - 'not_found', 'not_mounted', 'no_space', 'permission_denied', 'disk_check_failed'
+        - error_message: str | None
+        """
+        result = {
+            'exists': False,
+            'accessible': False,
+            'free_gb': 0.0,
+            'error_type': None,
+            'error_message': None
+        }
+
+        loc_path = location.path_obj
+
+        # Check if path exists
+        if not loc_path.exists():
+            # Check if it's a mount issue
+            if location.mount_device and location.mount_point:
+                # Try to mount
+                mount_success = self._mount_location(location)
+                if not mount_success:
+                    result['error_type'] = 'not_mounted'
+                    result['error_message'] = f"Device {location.mount_device} not mounted at {location.mount_point}"
+                    return result
+                # If mount succeeded, re-check
+                if not loc_path.exists():
+                    result['error_type'] = 'not_found'
+                    result['error_message'] = f"Path {location.path} does not exist"
+                    return result
+            else:
+                result['error_type'] = 'not_found'
+                result['error_message'] = f"Path {location.path} does not exist"
+                return result
+
+        result['exists'] = True
+
+        # Check accessibility (read/write)
+        try:
+            test_file = loc_path / '.ikoi_write_test'
+            test_file.touch()
+            test_file.unlink()
+            result['accessible'] = True
+        except PermissionError:
+            result['error_type'] = 'permission_denied'
+            result['error_message'] = f"No write permission for {location.path}"
+            return result
+        except Exception as e:
+            result['error_type'] = 'not_accessible'
+            result['error_message'] = str(e)
+            return result
+
+        # Check disk space
+        try:
+            disk_usage = shutil.disk_usage(loc_path)
+            free_gb = disk_usage.free / (1024**3)
+            result['free_gb'] = round(free_gb, 2)
+
+            if free_gb < location.min_free_gb:
+                result['error_type'] = 'no_space'
+                result['error_message'] = f"Only {free_gb:.1f}GB free, needs {location.min_free_gb}GB"
+        except Exception as e:
+            result['error_type'] = 'disk_check_failed'
+            result['error_message'] = f"Cannot check disk space: {e}"
+
+        return result
+
+    def get_locations_status(self) -> dict:
+        """
+        Get detailed status of all locations for UI display.
+        Returns dict with location_id -> status mapping.
+        """
+        status = {}
+        for loc in self.locations:
+            health = self.check_location_health(loc)
+            status[loc.id] = {
+                'name': loc.name,
+                'path': loc.path,
+                'id': loc.id,
+                'priority': loc.priority,
+                'enabled': loc.enabled,
+                'exists': health['exists'],
+                'accessible': health['accessible'],
+                'free_gb': health['free_gb'],
+                'error_type': health['error_type'],
+                'error_message': health['error_message'],
+                'is_healthy': health['accessible'] and health['free_gb'] >= loc.min_free_gb
+            }
+        return status
 
     def find_video_file(self, video_title: str) -> Optional[Path]:
         """
