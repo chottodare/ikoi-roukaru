@@ -80,6 +80,9 @@ class PathResolver:
             if loc.get('enabled', True)
         ]
 
+        # Migrate stale paths to default location
+        self._migrate_stale_locations()
+
         # Load video location index
         self.video_index = sync_info.get('video_locations', {})
 
@@ -113,6 +116,28 @@ class PathResolver:
             'min_free_gb': self.MIN_FREE_GB,
             'enabled': True
         }]
+
+    def _migrate_stale_locations(self):
+        """Migrate locations that no longer exist to default location"""
+        default_path = str(self.default_videos_dir.resolve())
+        migrated = False
+
+        for loc in self.locations:
+            if not loc.path_obj.exists():
+                logger.warning(f"Location '{loc.path}' does not exist, migrating to '{default_path}'")
+                loc._path_obj = Path(default_path)
+                loc.path  # Access property to update internal state
+                migrated = True
+
+        if migrated:
+            # Update sync_info.json with migrated paths
+            sync_info = self._load_sync_info()
+            for loc_dict in sync_info.get('download_locations', []):
+                loc_config = next((l for l in self.locations if l.id == loc_dict.get('id')), None)
+                if loc_config:
+                    loc_dict['path'] = str(loc_config.path_obj)
+            self._save_sync_info(sync_info)
+            logger.info("Migrated stale locations in sync_info.json")
 
     def get_all_locations(self) -> List[Path]:
         """Return list of all active location paths"""

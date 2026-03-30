@@ -81,6 +81,35 @@ TRACKING_LOCK = threading.Lock()
 SYNC_STATUS = {"status": "idle", "message": "", "last_check": None}
 SYNC_LOCK = threading.Lock()
 
+def update_sync_status(status: str, message: str = "", error: str = None):
+    """Update both sync_info.json and global SYNC_STATUS"""
+    global SYNC_STATUS
+    sync_info = {}
+    if SYNC_INFO_FILE.exists():
+        try:
+            sync_info = json.loads(SYNC_INFO_FILE.read_text())
+        except:
+            pass
+
+    sync_info['sync_status'] = status
+    if error:
+        sync_info['sync_error'] = error
+    elif message:
+        sync_info['sync_message'] = message
+
+    # Save to file
+    temp_file = SYNC_INFO_FILE.with_suffix('.tmp')
+    temp_file.write_text(json.dumps(sync_info, indent=2))
+    temp_file.replace(SYNC_INFO_FILE)
+
+    # Update global
+    with SYNC_LOCK:
+        SYNC_STATUS = {
+            "status": status,
+            "message": message or error or "",
+            "last_check": datetime.now().isoformat()
+        }
+
 # Playlist management
 PLAYLISTS_FILE = VIDEOS_DIR / 'playlists.json'
 ACTIVE_PLAYLOCK_FILE = VIDEOS_DIR / '.active_sync_playlist.txt'
@@ -1011,6 +1040,9 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
                 sync_info['sync_status'] = 'running'
                 sync_info['sync_started'] = datetime.now().isoformat()
                 self.save_sync_info(sync_info)
+                SYNC_STATUS["status"] = "running"
+                SYNC_STATUS["message"] = "Sync in progress"
+                SYNC_STATUS["last_check"] = datetime.now().isoformat()
 
             # Start background sync thread (invalidate cache after)
             self.invalidate_video_cache()
@@ -1059,6 +1091,9 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
                 sync_info['sync_error'] = primary_error
                 sync_info['location_error_details'] = error_details
                 self.save_sync_info(sync_info)
+                SYNC_STATUS["status"] = "failed"
+                SYNC_STATUS["message"] = primary_error
+                SYNC_STATUS["last_check"] = datetime.now().isoformat()
             return
 
         video_count_before = len(list(self.path_resolver.glob_videos('*.mp4')))
@@ -1077,6 +1112,9 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
                 sync_info['sync_status'] = 'failed'
                 sync_info['sync_error'] = f'Only {disk_free_gb:.1f}GB free space remaining'
                 self.save_sync_info(sync_info)
+                SYNC_STATUS["status"] = "failed"
+                SYNC_STATUS["message"] = f'Only {disk_free_gb:.1f}GB free space'
+                SYNC_STATUS["last_check"] = datetime.now().isoformat()
             return
 
         self.add_sync_log('info', 'Sync started', {
@@ -1194,6 +1232,9 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
                     sync_info['last_sync'] = datetime.now().isoformat()
                     sync_info['last_sync_count'] = video_count_after
                     self.save_sync_info(sync_info)
+                    SYNC_STATUS["status"] = "completed"
+                    SYNC_STATUS["message"] = ""
+                    SYNC_STATUS["last_check"] = datetime.now().isoformat()
 
                 # Rebuild video index to track where videos are stored
                 self.path_resolver.rebuild_video_index()
@@ -1224,6 +1265,9 @@ class VideoLibraryHandler(SimpleHTTPRequestHandler):
                     if result.stderr:
                         sync_info['sync_warning'] = result.stderr[-500:]
                     self.save_sync_info(sync_info)
+                    SYNC_STATUS["status"] = "completed_with_warnings"
+                    SYNC_STATUS["message"] = "Sync finished with errors"
+                    SYNC_STATUS["last_check"] = datetime.now().isoformat()
 
                 # Rebuild video index
                 self.path_resolver.rebuild_video_index()
